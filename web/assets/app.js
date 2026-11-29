@@ -4,20 +4,20 @@
   var THEME_KEY = "stageproof-theme";
 
   function themeName() {
-    return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+    return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
   }
 
   function paintTheme(theme) {
-    if (theme === "light") document.documentElement.setAttribute("data-theme", "light");
+    var dark = theme === "dark";
+    if (dark) document.documentElement.setAttribute("data-theme", "dark");
     else document.documentElement.removeAttribute("data-theme");
-    var light = theme === "light";
     var btn = document.getElementById("theme-toggle");
     if (btn) {
-      btn.setAttribute("aria-pressed", light ? "true" : "false");
-      btn.setAttribute("aria-label", light ? "Switch to dark theme" : "Switch to light theme");
+      btn.setAttribute("aria-pressed", dark ? "true" : "false");
+      btn.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
     }
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", light ? "#F4F6F8" : "#06080D");
+    if (meta) meta.setAttribute("content", dark ? "#141311" : "#F7F4EC");
   }
 
   function storeTheme(theme) {
@@ -29,7 +29,7 @@
   var themeBtn = document.getElementById("theme-toggle");
   if (themeBtn) {
     themeBtn.addEventListener("click", function () {
-      storeTheme(themeName() === "light" ? "dark" : "light");
+      storeTheme(themeName() === "dark" ? "light" : "dark");
     });
   }
   window.addEventListener("storage", function (event) {

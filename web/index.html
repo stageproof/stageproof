@@ -2,19 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <script>try{if(localStorage.getItem("stageproof-theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+  <script>try{if(localStorage.getItem("stageproof-theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Stageproof - Free single-binary Kubernetes upgrade checker</title>
-  <meta name="description" content="Free, open-source single binary that checks Helm, Argo CD, Flux, and Kubernetes manifest upgrades before you merge. No account, no config, no cluster access, 0 AI calls." />
+  <title>Stageproof - Check a Kubernetes upgrade before you merge it</title>
+  <meta name="description" content="Open-source CLI that diffs your current Helm, Argo CD, Flux, or Kubernetes manifests against an incoming release using a local kube-apiserver. No account, no cluster access, 0 AI calls." />
   <meta property="og:title" content="Stageproof - Check a Kubernetes upgrade before you merge it" />
-  <meta property="og:description" content="Free, single-binary CLI that catches breaking Helm, Argo CD, and Flux upgrades locally with zero setup. Exits 0, 1, or 2." />
+  <meta property="og:description" content="Diffs the Helm, Argo CD, or Flux release you run today against the one in your pull request, locally with a real kube-apiserver. Exits 0, 1, or 2." />
   <meta property="og:type" content="website" />
-  <meta name="theme-color" content="#06080D" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2306080D' stroke='%2338BDF8' stroke-width='2'/%3E%3Cpath d='M9 11h14M9 21h8' stroke='%2364748B' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M18.5 21l2.5 2.5L25.5 18' fill='none' stroke='%232DD4BF' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-  <link rel="preload" href="assets/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="assets/styles.css?v=22" />
-  <script src="assets/app.js?v=19" defer></script>
+  <meta name="theme-color" content="#F7F4EC" />
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
+  <link rel="preload" href="assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="assets/styles.css?v=23" />
+  <script src="assets/app.js?v=20" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -23,9 +23,10 @@
     <div class="wrap nav-inner">
       <a class="brand" href="index.html">
         <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-          <rect x="2" y="2" width="28" height="28" rx="7" fill="#0B0F17" stroke="#38BDF8" stroke-width="1.8"/>
-          <path d="M8.5 11.5h15M8.5 16h9" stroke="#64748B" stroke-width="1.8" stroke-linecap="round"/>
-          <path d="M18 21.5l2.6 2.6 4.9-5.3" stroke="#2DD4BF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="1.5" y="1.5" width="29" height="29" rx="4" fill="#141311" stroke="#2F2C27" stroke-width="1"/>
+          <rect x="5.5" y="6" width="12.5" height="15" rx="1.5" stroke="#8C867B" stroke-width="1.8"/>
+          <rect x="12" y="10" width="14.5" height="16" rx="1.5" fill="#F7F4EC"/>
+          <path d="M15.6 18.3l2.6 2.6 4.9-5.4" stroke="#C8431D" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter"/>
         </svg>
         <span class="brand-word">stageproof</span>
       </a>
@@ -38,11 +39,9 @@
         <a href="roadmap.html">Roadmap</a>
       </nav>
       <div class="nav-cta">
-        <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false" aria-label="Switch to light theme">
-          <span class="theme-toggle-thumb" aria-hidden="true">
-            <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 14.5A8.5 8.5 0 1 1 9.5 3 7 7 0 0 0 21 14.5z"/></svg>
-            <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-          </span>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false" aria-label="Switch to dark theme">
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 14.5A8.5 8.5 0 1 1 9.5 3 7 7 0 0 0 21 14.5z"/></svg>
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
         </button>
         <a class="btn btn-primary btn-sm" href="docs.html#first-check">Quickstart</a>
       </div>
@@ -52,30 +51,29 @@
 
   <main id="main">
     <section class="hero" id="top">
-      <div class="hero-grid" aria-hidden="true"></div>
       <div class="wrap">
+        <div class="edition-bar">
+          <span><strong>Stageproof v0.5.4</strong> · Apache-2.0</span>
+          <span>Helm 3 &amp; 4 · Argo CD · Flux · Raw YAML</span>
+        </div>
+
         <div class="hero-inner">
           <div class="hero-copy">
-            <div class="eyebrow-row">
-              <span class="pill pill-accent">Free and open source</span>
-              <span class="pill">Single Binary</span>
-              <span class="pill">v0.5.4</span>
-            </div>
-            <h1>Check a Kubernetes upgrade<br /><span class="accent-grad">with one binary, zero setup.</span></h1>
+            <h1>Know if a Kubernetes upgrade will break <em>before you merge it.</em></h1>
             <p class="hero-lede">
-              <code>helm lint</code> looks at the new chart on its own. Stageproof compares the version you run today with the one you are about to merge, with your values, and tells you whether the upgrade breaks. No account, no cluster access, and <strong>no AI</strong>.
+              <code>helm lint</code> and <code>helm template</code> only look at the new chart by itself. Stageproof renders what you run today alongside what you are about to merge, using your own values, and validates the diff against a local <code>kube-apiserver</code>. No cluster credentials, no account, and no LLM in the loop.
             </p>
             <div class="hero-actions">
-              <a class="btn btn-primary" href="#quickstart">Try in 30 seconds</a>
-              <a class="btn btn-ghost" href="https://stageproof.github.io/index/">Browse chart reports</a>
+              <a class="btn btn-primary" href="#quickstart">Try it locally</a>
+              <a class="btn btn-ghost" href="https://stageproof.github.io/index/">Browse 300 charts</a>
               <a class="btn btn-ghost" href="https://github.com/stageproof/stageproof">GitHub</a>
             </div>
             <div class="install-box">
               <div class="install-tabs" role="tablist" aria-label="Install method">
                 <button class="install-tab is-active" type="button" role="tab" aria-selected="true" data-install-cmd="brew install stageproof/stageproof/stageproof">Homebrew</button>
+                <button class="install-tab" type="button" role="tab" aria-selected="false" data-install-cmd="gh release download v0.5.4 -R stageproof/stageproof -p '*linux_amd64.tar.gz'">Linux binary</button>
                 <button class="install-tab" type="button" role="tab" aria-selected="false" data-install-cmd="helm plugin install https://github.com/stageproof/stageproof">Helm plugin</button>
                 <button class="install-tab" type="button" role="tab" aria-selected="false" data-install-cmd="docker run --rm ghcr.io/stageproof/stageproof:v0.5.4 version">Docker</button>
-                <button class="install-tab" type="button" role="tab" aria-selected="false" data-install-cmd="gh release download v0.5.4 -R stageproof/stageproof -p '*linux_amd64.tar.gz'">Binary</button>
               </div>
               <div class="install-cmd">
                 <span class="prompt">$</span>
@@ -83,98 +81,106 @@
                 <button class="copy-btn" type="button" data-copy-target="#hero-install-cmd">Copy</button>
               </div>
             </div>
-            <div class="hero-sub">
+            <div class="hero-notes">
               <span>Linux, macOS, Windows</span>
-              <span>No cluster credentials</span>
-              <span>Exits 0, 1, or 2</span>
+              <span>Runs offline with --offline</span>
+              <span>Exit 0, 1, or 2</span>
             </div>
           </div>
 
-          <div class="proof-card" aria-label="Real Stageproof v0.5.4 reports">
-            <div class="proof-header">
-              <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span class="proof-label">real v0.5.4 output · no cluster needed</span>
+          <div class="proof-sheet" aria-label="Real Stageproof v0.5.4 output">
+            <div class="proof-head">
+              <span>Real CLI output · local API server</span>
+              <span class="proof-stamp">v0.5.4</span>
             </div>
             <div class="scenario-tabs" role="tablist" aria-label="Example reports">
               <button class="scenario-btn is-active" type="button" data-example="blocked-api" role="tab" aria-selected="true">
-                <span class="sc-eco">BLOCKED · exit 1</span>
+                <span class="sc-eco">Exit 1 · Blocked</span>
                 <span class="sc-name">Immutable Job</span>
               </button>
               <button class="scenario-btn" type="button" data-example="blocked-val" role="tab" aria-selected="false">
-                <span class="sc-eco">BLOCKED · exit 1</span>
+                <span class="sc-eco">Exit 1 · Blocked</span>
                 <span class="sc-name">Dropped value</span>
               </button>
               <button class="scenario-btn" type="button" data-example="passed" role="tab" aria-selected="false">
-                <span class="sc-eco">PASSED · exit 0</span>
+                <span class="sc-eco">Exit 0 · Passed</span>
                 <span class="sc-name">Clean upgrade</span>
               </button>
             </div>
-            <pre class="term-raw" data-example-panel="blocked-api">$ stageproof check \
+            <pre class="term-raw" data-example-panel="blocked-api"><span class="t-cmd">$ stageproof check \
     --repo https://ygqygq2.github.io/charts/ \
-    --chart nacos --from 2.1.9 --to 2.1.10 --current-k8s 1.35
+    --chart nacos --from 2.1.9 --to 2.1.10 --current-k8s 1.35</span>
 
-stageproof  BLOCKED  exit 1
+stageproof  <span class="t-bad">BLOCKED</span>  exit 1
 compare  nacos@2.1.9 -&gt; nacos@2.1.10
 k8s  1.35  ·  checked: files, API server 1.35.0
 
-  ✓ PASS  helm template            rendered 17 Kubernetes objects cleanly
-  ✓ PASS  image tags               1 new or changed image tag checked
-  ✕ FAIL  API server 1.35.0        1 rejection
+  <span class="t-ok">✓ PASS</span>  helm template            rendered 17 Kubernetes objects cleanly
+  <span class="t-ok">✓ PASS</span>  image tags               1 new or changed image tag checked
+  <span class="t-bad">✕ FAIL</span>  API server 1.35.0        1 rejection
 
-  ERROR  k8s.apply.immutable_field
+  <span class="t-bad">ERROR</span>  k8s.apply.immutable_field
          Job/default/stageproof-rel-nacos-init-db
          Kubernetes rejected the update. `spec.template` is immutable.
 
-verdict  BLOCKED (exit 1)  · 0 AI calls</pre>
-            <pre class="term-raw" data-example-panel="blocked-val" hidden>$ stageproof check \
+<span class="t-dim">verdict</span>  <span class="t-bad">BLOCKED (exit 1)</span>  <span class="t-dim">· 0 AI calls</span></pre>
+            <pre class="term-raw" data-example-panel="blocked-val" hidden><span class="t-cmd">$ stageproof check \
     --current-chart testdata/dropped/base \
     --new-chart testdata/dropped/head \
-    -f testdata/dropped/values.yaml --current-k8s 1.35
+    -f testdata/dropped/values.yaml --current-k8s 1.35</span>
 
-stageproof  BLOCKED  exit 1
+stageproof  <span class="t-bad">BLOCKED</span>  exit 1
 compare  testdata/dropped/base -&gt; testdata/dropped/head
 values  testdata/dropped/values.yaml
 k8s  1.35  ·  checked: files
 
-  ✓ PASS  helm template            rendered 1 Kubernetes object cleanly
-  ✕ FAIL  values.yaml AST          2 keys: 1 proven by rendering, 1 read in templates
-  ✓ PASS  k8s 1.35 compatibility   0 removed APIs or selector breaks on K8s 1.35
+  <span class="t-ok">✓ PASS</span>  helm template            rendered 1 Kubernetes object cleanly
+  <span class="t-bad">✕ FAIL</span>  values.yaml AST          2 keys: 1 proven by rendering, 1 read in templates
+  <span class="t-ok">✓ PASS</span>  k8s 1.35 compatibility   0 removed APIs or selector breaks on K8s 1.35
 
-  ERROR  helm.values.silently_dropped
+  <span class="t-bad">ERROR</span>  helm.values.silently_dropped
          testdata/dropped/values.yaml (message)
          Values key `message` was consumed in baseline chart but is silently ignored in upgraded chart.
 
-verdict  BLOCKED (exit 1)  · 859ms · 0 AI calls</pre>
-            <pre class="term-raw" data-example-panel="passed" hidden>$ stageproof check \
+<span class="t-dim">verdict</span>  <span class="t-bad">BLOCKED (exit 1)</span>  <span class="t-dim">· 859ms · 0 AI calls</span></pre>
+            <pre class="term-raw" data-example-panel="passed" hidden><span class="t-cmd">$ stageproof check \
     --repo https://kubernetes-sigs.github.io/metrics-server/ \
-    --chart metrics-server --from 3.12.2 --to 3.13.0 --current-k8s 1.35
+    --chart metrics-server --from 3.12.2 --to 3.13.0 --current-k8s 1.35</span>
 
-stageproof  PASSED  exit 0
+stageproof  <span class="t-ok">PASSED</span>  exit 0
 compare  metrics-server@3.12.2 -&gt; metrics-server@3.13.0
 k8s  1.35  ·  checked: files, API server 1.35.0
 
-  ✓ PASS  helm template            rendered 9 Kubernetes objects cleanly
-  ✓ PASS  image tags               1 new or changed image tag checked
-  ✓ PASS  API server 1.35.0        Kubernetes 1.35.0 accepted the upgrade
-  ✓ PASS  impact                   Compared stored objects for 8 of 9 objects
+  <span class="t-ok">✓ PASS</span>  helm template            rendered 9 Kubernetes objects cleanly
+  <span class="t-ok">✓ PASS</span>  image tags               1 new or changed image tag checked
+  <span class="t-ok">✓ PASS</span>  API server 1.35.0        Kubernetes 1.35.0 accepted the upgrade
+  <span class="t-ok">✓ PASS</span>  impact                   Compared stored objects for 8 of 9 objects
 
-verdict  PASSED (exit 0)  · 0 AI calls</pre>
+<span class="t-dim">verdict</span>  <span class="t-ok">PASSED (exit 0)</span>  <span class="t-dim">· 0 AI calls</span></pre>
             <div class="proof-foot">
-              <span>Copied from real v0.5.4 runs.</span>
-              <span><a href="docs.html#results">How to read a report</a></span>
+              <span>Unedited runs from v0.5.4.</span>
+              <a href="docs.html#results">How to read a report</a>
             </div>
           </div>
         </div>
 
-        <div class="stack-strip" aria-label="Supported tools">
-          <span class="strip-title">Works out of the box with</span>
-          <span class="stack-chip">Helm 3 &amp; 4</span>
-          <span class="stack-chip">Argo CD</span>
-          <span class="stack-chip">Flux HelmRelease</span>
-          <span class="stack-chip">Rendered YAML</span>
-          <span class="stack-chip">GitHub Actions</span>
-          <span class="stack-chip">GitLab CI</span>
-          <span class="stack-chip">Renovate</span>
+        <div class="ledger" aria-label="Measured benchmark summary">
+          <div class="ledger-cell">
+            <span class="ledger-num">18 / 18</span>
+            <span class="ledger-label">Real upgrade incidents caught in the test suite</span>
+          </div>
+          <div class="ledger-cell">
+            <span class="ledger-num">0 / 283</span>
+            <span class="ledger-label">False blocks across 316 CNCF chart upgrade pairs</span>
+          </div>
+          <div class="ledger-cell">
+            <span class="ledger-num">300</span>
+            <span class="ledger-label">Public Helm charts checked automatically every night</span>
+          </div>
+          <div class="ledger-cell">
+            <span class="ledger-num">0.92s</span>
+            <span class="ledger-label">Median file check (5.42s with local kube-apiserver)</span>
+          </div>
         </div>
       </div>
     </section>
@@ -182,41 +188,23 @@ verdict  PASSED (exit 0)  · 0 AI calls</pre>
     <section class="sec sec-alt" id="quickstart">
       <div class="wrap">
         <div class="sec-head">
-          <p class="kicker"><span class="kicker-num">01</span> Zero setup</p>
-          <h2>One binary scans any upgrade in seconds.</h2>
-          <p class="sec-lede">You do not need a staging cluster, a kubeconfig, or an account. Install the binary and run your first check.</p>
-        </div>
-
-        <div class="flow3">
-          <article class="flow-step">
-            <span class="flow-n">Step 1 · Install</span>
-            <h3>One free binary</h3>
-            <p>Install via Homebrew, as a Helm plugin, with Docker, or grab a signed Linux, macOS, or Windows binary from GitHub Releases.</p>
-          </article>
-          <article class="flow-step">
-            <span class="flow-n">Step 2 · Run</span>
-            <h3>Point at any upgrade</h3>
-            <p>Give it a public chart repo, two local folders, a git pull request, an Argo CD Application, a Flux HelmRelease, or rendered YAML.</p>
-          </article>
-          <article class="flow-step">
-            <span class="flow-n">Step 3 · Decide</span>
-            <h3>Read the verdict</h3>
-            <p>A local Kubernetes API server for your version tries the upgrade. The exit code is <code>0</code> when it passes, <code>1</code> when it is blocked, and <code>2</code> when it could not be checked.</p>
-          </article>
+          <p class="kicker">How you run it</p>
+          <h2>From a laptop check to a pull request gate.</h2>
+          <p class="sec-lede">Point it at a public chart repo, a git branch, an Argo CD Application, a Flux HelmRelease, or two folders of rendered YAML. Nothing gets installed in your cluster.</p>
         </div>
 
         <div class="ci-shell">
           <div class="ci-tabs" role="tablist" aria-label="Usage examples">
-            <button class="ci-tab is-active" type="button" role="tab" aria-selected="true" data-ci-tab="cli">Check any chart</button>
-            <button class="ci-tab" type="button" role="tab" aria-selected="false" data-ci-tab="pr">Check a pull request</button>
+            <button class="ci-tab is-active" type="button" role="tab" aria-selected="true" data-ci-tab="cli">Check a chart</button>
+            <button class="ci-tab" type="button" role="tab" aria-selected="false" data-ci-tab="pr">Check a PR locally</button>
             <button class="ci-tab" type="button" role="tab" aria-selected="false" data-ci-tab="gha">GitHub Actions</button>
             <button class="ci-tab" type="button" role="tab" aria-selected="false" data-ci-tab="gitlab">GitLab CI</button>
             <button class="ci-tab" type="button" role="tab" aria-selected="false" data-ci-tab="renovate">Renovate badge</button>
           </div>
           <div class="ci-body" data-ci-panel="cli">
             <div class="ci-notes">
-              <p>Downloads both versions of a public chart and compares them on your machine. Nothing is installed in a cluster.</p>
-              <p>Replace <code>values.yaml</code> with the values file you deploy. Remove the last line to use the chart's own defaults.</p>
+              <p>Pulls both versions of a public chart and compares them locally against Kubernetes 1.35.</p>
+              <p>Pass your real <code>values.yaml</code> with <code>-f</code>, or drop the last line to check the chart's defaults.</p>
             </div>
             <div class="ci-code">
               <button class="copy-btn" type="button" data-copy-target="#code-cli">Copy</button>
@@ -230,9 +218,8 @@ verdict  PASSED (exit 0)  · 0 AI calls</pre>
           </div>
           <div class="ci-body" data-ci-panel="pr" hidden>
             <div class="ci-notes">
-              <p>Run this in your git checkout. It compares your branch with <code>origin/main</code> and checks every Helm chart, Argo CD Application, and Flux HelmRelease that changed. It does not contact your cluster.</p>
-              <p><code>--current-k8s</code> is the Kubernetes version you run. <code>--next-k8s</code> also warns about APIs the next version removes.</p>
-              <p>A chart is checked with its own <code>values.yaml</code>. To check the values files you deploy, list them in <a href="docs.html#values-files"><code>.stageproof.yaml</code></a>. <code>stageproof init</code> writes that file for you. Argo CD and Flux use the values files their manifests already name.</p>
+              <p>Run inside a git repo. It reads <code>git diff</code> against <code>origin/main</code> and checks every Helm chart, Argo CD Application, and Flux HelmRelease touched by your branch.</p>
+              <p><code>--current-k8s</code> is the minor version you deploy to; <code>--next-k8s</code> warns on APIs disappearing in the next release. List non-default values files in <a href="docs.html#values-files"><code>.stageproof.yaml</code></a> (or generate it with <code>stageproof init</code>).</p>
             </div>
             <div class="ci-code">
               <button class="copy-btn" type="button" data-copy-target="#code-pr">Copy</button>
@@ -244,8 +231,8 @@ verdict  PASSED (exit 0)  · 0 AI calls</pre>
           </div>
           <div class="ci-body" data-ci-panel="gha" hidden>
             <div class="ci-notes">
-              <p>Save this as <code>.github/workflows/stageproof.yml</code>. It runs the same pull request check on every pull request and posts one comment with the result.</p>
-              <p>Set <code>current-k8s</code> to the Kubernetes version you deploy to. Values files follow the same rule as the pull request check. Use the <code>pull_request</code> trigger, not <code>pull_request_target</code>.</p>
+              <p>Save as <code>.github/workflows/stageproof.yml</code>. It runs <code>stageproof check-pr</code> on every pull request and maintains a single comment with the verdict.</p>
+              <p>Keep the trigger on <code>pull_request</code>, not <code>pull_request_target</code>, so fork pull requests stay safe.</p>
             </div>
             <div class="ci-code">
               <button class="copy-btn" type="button" data-copy-target="#code-gha">Copy</button>
@@ -266,8 +253,8 @@ jobs:
           </div>
           <div class="ci-body" data-ci-panel="gitlab" hidden>
             <div class="ci-notes">
-              <p>Add this to <code>.gitlab-ci.yml</code>. It runs the same pull request check on every merge request.</p>
-              <p>Set <code>current_k8s</code> to the Kubernetes version you deploy to. To get a comment on the merge request, add a <code>STAGEPROOF_GITLAB_TOKEN</code> CI variable, because <code>CI_JOB_TOKEN</code> cannot write comments. Without it, the report is saved as a job artifact.</p>
+              <p>Include the GitLab CI/CD catalog component in <code>.gitlab-ci.yml</code> to gate merge requests.</p>
+              <p>Set a masked <code>STAGEPROOF_GITLAB_TOKEN</code> variable if you want a merge request comment, since <code>CI_JOB_TOKEN</code> cannot write notes. Without it, the check still fails blocked upgrades and uploads the report as an artifact.</p>
             </div>
             <div class="ci-code">
               <button class="copy-btn" type="button" data-copy-target="#code-gitlab">Copy</button>
@@ -279,8 +266,8 @@ jobs:
           </div>
           <div class="ci-body" data-ci-panel="renovate" hidden>
             <div class="ci-notes">
-              <p>Add this to your Renovate config. Each Helm update pull request then shows a badge with the <a href="https://stageproof.github.io/index/">chart index</a> result for that version jump.</p>
-              <p>The badge uses the chart's default values, not yours. To check your own values, run <code>stageproof check -f</code> or the pull request check.</p>
+              <p>Add the preset to <code>renovate.json</code> to embed a status badge from the nightly <a href="https://stageproof.github.io/index/">chart index</a> directly in every Helm update PR.</p>
+              <p>The badge reflects chart defaults. Pair it with <code>stageproof check-pr</code> in CI to verify your actual values files.</p>
             </div>
             <div class="ci-code">
               <button class="copy-btn" type="button" data-copy-target="#code-renovate">Copy</button>
@@ -296,36 +283,46 @@ jobs:
     <section class="sec" id="why">
       <div class="wrap">
         <div class="sec-head">
-          <p class="kicker"><span class="kicker-num">02</span> Why green lint still breaks production</p>
-          <h2>Helm never compares the old release with the new one.</h2>
-          <p class="sec-lede"><code>helm lint</code> and <code>helm template</code> inspect the new chart in isolation. Real outages happen in the diff between what is running and what you are about to apply.</p>
+          <p class="kicker">Why green lint still breaks clusters</p>
+          <h2>A chart can render cleanly and still fail an upgrade.</h2>
+          <p class="sec-lede">Most breakages do not show up when you inspect a single chart version. They show up in the transition between the objects already stored in etcd and the objects the new release emits.</p>
         </div>
-        <div class="detect-grid">
-          <article class="detect-card">
-            <div class="detect-top"><span class="detect-tag">Values</span><code>helm.values.silently_dropped</code></div>
-            <h3>Your production override stops working</h3>
-            <p>The chart renames or drops a values key. Helm silently ignores your old key with exit 0, and your setting disappears on deploy.</p>
+
+        <div class="ruled-list">
+          <article class="ruled-row">
+            <div class="ruled-meta">
+              <span class="ruled-cat">Silent config loss</span>
+              <code>helm.values.silently_dropped</code>
+            </div>
+            <h3>An override key disappears without an error</h3>
+            <p>A chart renames <code>persistence.backup</code> to <code>persistence.backups</code> or drops a legacy key. Helm happily ignores unknown keys and exits 0, while your production setting quietly reverts to the chart default.</p>
           </article>
-          <article class="detect-card">
-            <div class="detect-top"><span class="detect-tag">Upgrade</span><code>k8s.apply.immutable_field</code></div>
-            <h3>A fresh install passes, the upgrade fails</h3>
-            <p>Changed Deployment selectors, immutable Job pod templates, StatefulSet claim templates, or deleted PVCs fail when applied over a running release.</p>
+          <article class="ruled-row">
+            <div class="ruled-meta">
+              <span class="ruled-cat">Upgrade rejection</span>
+              <code>k8s.apply.immutable_field</code>
+            </div>
+            <h3>Fresh installs pass; in-place upgrades fail</h3>
+            <p>A changed Deployment label selector, a non-hook Job whose pod template changed, a mutated StatefulSet claim template, or a renamed PersistentVolumeClaim looks valid on its own, then fails mid-rollout or deletes data on upgrade.</p>
           </article>
-          <article class="detect-card">
-            <div class="detect-top"><span class="detect-tag">APIs &amp; Images</span><code>k8s.api.removed</code></div>
-            <h3>Removed APIs, broken CRDs, missing tags</h3>
-            <p>Stageproof checks every object against a real local Kubernetes API server, diffs CRD schemas, and verifies new container image tags exist.</p>
+          <article class="ruled-row">
+            <div class="ruled-meta">
+              <span class="ruled-cat">Cluster &amp; registry drift</span>
+              <code>k8s.api.removed</code>
+            </div>
+            <h3>Removed APIs, CRD breaks, and missing tags</h3>
+            <p>Stageproof applies the old manifests to a real local <code>kube-apiserver</code> for your Kubernetes minor, dry-runs the new release over them, checks CRD schema compatibility against existing objects, and HEAD-checks new container tags.</p>
           </article>
         </div>
 
-        <div class="agnostic-bar">
-          <div class="agnostic-copy">
-            <strong>No install needed: the chart index</strong>
-            <p>Stageproof checks 300 popular public Helm charts every night, more than 21,000 version jumps on Kubernetes 1.35. Open a chart to see what an upgrade breaks, or paste your <code>values.yaml</code> to check it in your browser.</p>
+        <div class="index-callout">
+          <div class="index-callout-copy">
+            <h3>Check 300 charts in your browser first</h3>
+            <p>The public chart index runs Stageproof every night across 300 popular Helm charts and more than 22,000 version jumps on Kubernetes 1.35. Browse any chart's upgrade history, or paste your <code>values.yaml</code> locally in the browser to see which keys change.</p>
           </div>
-          <div class="agnostic-pills">
-            <a class="btn btn-primary btn-sm" href="https://stageproof.github.io/index/">Open the chart index</a>
-            <a class="btn btn-ghost btn-sm" href="https://stageproof.github.io/index/values/">Check your values</a>
+          <div class="index-callout-actions">
+            <a class="btn btn-primary btn-sm" href="https://stageproof.github.io/index/">Open chart index</a>
+            <a class="btn btn-ghost btn-sm" href="https://stageproof.github.io/index/values/">Check values in browser</a>
           </div>
         </div>
       </div>
@@ -334,81 +331,78 @@ jobs:
     <section class="sec sec-alt" id="checks">
       <div class="wrap">
         <div class="sec-head">
-          <p class="kicker"><span class="kicker-num">03</span> What one binary checks</p>
-          <h2>Everything ships in v0.5.4. Free and local.</h2>
-          <p class="sec-lede">Every check below runs inside the same binary. Pass <code>--offline</code> to skip registry lookups, or <code>--api-server off</code> for an offline table-only check.</p>
+          <p class="kicker">What runs inside the binary</p>
+          <h2>Every check in v0.5.4.</h2>
+          <p class="sec-lede">No plugins or hosted services required. Add <code>--offline</code> to skip registry HEAD requests, or <code>--api-server off</code> to run purely offline against the built-in Kubernetes table.</p>
         </div>
         <table class="spec-table">
           <thead>
-            <tr><th>Check</th><th>What it catches</th><th>How it runs</th></tr>
+            <tr><th>Layer</th><th>What it catches</th><th>When it runs</th></tr>
           </thead>
           <tbody>
-            <tr><td>Chart rendering</td><td>Template failures on Helm 3 or Helm 4, and render diffs between the two</td><td>Every chart run (add <code>--helm-compare</code> for Helm 4 diff)</td></tr>
-            <tr><td>Values proof</td><td>Keys in your values files that the new chart silently ignores, renames, or changes</td><td><code>-f</code>, files listed in <code>.stageproof.yaml</code>, or the values an Argo CD or Flux file names. Otherwise the chart's own <code>values.yaml</code></td></tr>
-            <tr><td>Local API server</td><td>Removed Kubernetes APIs, immutable fields, invalid updates, and broken CRD upgrades</td><td>Default (<code>--api-server auto</code> downloads and caches the K8s minor)</td></tr>
-            <tr><td>Impact &amp; CRDs</td><td>Deleted PVCs, Namespaces, or CRDs, incompatible CRD schema changes, restarts, privilege changes</td><td>Every run</td></tr>
-            <tr><td>Image tags</td><td>Missing container image tags or wrong node architecture for new or changed images</td><td>Default (HTTP HEAD only; skip with <code>--offline</code>)</td></tr>
-            <tr><td>Next K8s minor</td><td>APIs that work today but will be removed in the next Kubernetes version</td><td>Add <code>--next-k8s 1.36</code> (warns without blocking)</td></tr>
-            <tr><td>Cluster facts</td><td>Uses your real server version, CRDs, and node architectures without touching production</td><td>Optional <code>stageproof facts export</code> (read-only)</td></tr>
-            <tr><td>CI &amp; Agent tools</td><td>PR comments, SARIF 2.1.0, rule explanations, timed ignores in <code>.stageproof.yaml</code>, MCP server</td><td>Built in (<code>comment</code>, <code>--format sarif</code>, <code>explain</code>, <code>mcp</code>)</td></tr>
-            <tr><td>Live rehearsal</td><td>Full install, upgrade, smoke tests, and rollback in a temporary local <code>kind</code> cluster</td><td>Optional: add <code>--live</code></td></tr>
+            <tr><td>Chart rendering</td><td>Template errors on Helm 3 or Helm 4, and rendered manifest differences between them</td><td>Every chart run (add <code>--helm-compare</code> for Helm 4 diff)</td></tr>
+            <tr><td>Values proof</td><td>Keys in your values files that the upgraded chart silently ignores, renames, or alters by default</td><td><code>-f</code>, <code>.stageproof.yaml</code>, or Argo CD / Flux manifest values; otherwise chart defaults</td></tr>
+            <tr><td>Local API server</td><td>Removed Kubernetes APIs, immutable fields, invalid patches, and CRD schema regressions</td><td>Default (<code>--api-server auto</code> downloads and caches envtest binaries)</td></tr>
+            <tr><td>Impact &amp; CRDs</td><td>Deleted PVCs, Namespaces, or CRDs, <code>crds/</code> directory drift, restarts, and RBAC changes</td><td>Every run</td></tr>
+            <tr><td>Image tags</td><td>Missing container image tags or unsupported node architectures on changed images</td><td>Default (HTTP HEAD only; skip with <code>--offline</code>)</td></tr>
+            <tr><td>Next K8s minor</td><td>APIs still valid today that disappear in the next Kubernetes minor</td><td>Pass <code>--next-k8s 1.36</code> (warns without blocking)</td></tr>
+            <tr><td>Cluster facts</td><td>Uses your cluster's exact Kubernetes version, CRDs, and node architectures without live access</td><td>Optional read-only <code>stageproof facts export</code></td></tr>
+            <tr><td>CI &amp; tooling</td><td>PR/MR comments, SARIF 2.1.0, <code>explain</code>, timed ignores in <code>.stageproof.yaml</code>, stdio MCP server</td><td>Built into the same binary</td></tr>
+            <tr><td>Live rehearsal</td><td>Full install, upgrade, smoke commands, and rollback inside a disposable local <code>kind</code> cluster</td><td>Opt-in with <code>--live</code></td></tr>
           </tbody>
         </table>
-        <p class="sec-lede measured">Measured on GitHub <code>ubuntu-latest</code> on 2026-11-25 (<a href="https://github.com/stageproof/stageproof/blob/main/docs/accuracy.md">docs/accuracy.md</a>, <a href="https://github.com/stageproof/stageproof/actions/runs/45519144615">workflow run 45519144615</a>): <strong>18 / 18</strong> real incidents caught, <strong>18 / 18</strong> clean controls passed, and <strong>0 / 283</strong> wrong blocks (0.00%) across 316 upgrade pairs from 105 CNCF projects. Median file check: <strong>0.92s</strong> (p95 3.47s). Median API server proof: <strong>5.42s</strong> (p95 13.71s).</p>
+        <p class="sec-lede measured">Accuracy measured on GitHub <code>ubuntu-latest</code> on 2026-11-25 (<a href="https://github.com/stageproof/stageproof/blob/main/docs/accuracy.md">docs/accuracy.md</a>, <a href="https://github.com/stageproof/stageproof/actions/runs/45519144615">workflow run 45519144615</a>): <strong>18 / 18</strong> real incidents caught, <strong>18 / 18</strong> clean controls passed, and <strong>0 / 283</strong> wrong blocks (0.00%) across 316 upgrade pairs from 105 CNCF projects.</p>
       </div>
     </section>
 
     <section class="sec" id="results">
       <div class="wrap">
         <div class="sec-head">
-          <p class="kicker"><span class="kicker-num">04</span> Results</p>
-          <h2>Four clear verdicts. Three exit codes.</h2>
-          <p class="sec-lede">Any CI job that fails on a non-zero exit code already knows what to do.</p>
+          <p class="kicker">Exit codes</p>
+          <h2>Four verdicts mapped to three exit codes.</h2>
+          <p class="sec-lede">Any CI pipeline that stops on a non-zero exit code can use Stageproof as a merge gate without glue code.</p>
         </div>
-        <div class="verdict-strip">
-          <article class="vcard">
-            <div class="vcard-top"><span class="verdict-badge ok">PROVEN</span><span class="exit-code">exit 0</span></div>
-            <p>All file checks passed, and a temporary <code>kind</code> cluster installed, upgraded, and rolled back cleanly.</p>
+        <div class="verdict-ledger">
+          <article class="verdict-item">
+            <div class="verdict-top"><span class="verdict-badge ok">PROVEN</span><span class="exit-code">exit 0</span></div>
+            <p>All file checks passed, and a temporary <code>kind</code> cluster installed, upgraded, ran smoke checks, and rolled back cleanly.</p>
           </article>
-          <article class="vcard">
-            <div class="vcard-top"><span class="verdict-badge ok">PASSED</span><span class="exit-code">exit 0</span></div>
-            <p>All checks passed. No live cluster was started (the report notes <code>checked: files</code> or <code>API server</code>).</p>
+          <article class="verdict-item">
+            <div class="verdict-top"><span class="verdict-badge ok">PASSED</span><span class="exit-code">exit 0</span></div>
+            <p>File and local API server checks passed. No live cluster was started, and the report says so explicitly.</p>
           </article>
-          <article class="vcard">
-            <div class="vcard-top"><span class="verdict-badge bad">BLOCKED</span><span class="exit-code">exit 1</span></div>
-            <p>A breaking change was found. The report names the exact rule, object, and reason. CI fails.</p>
+          <article class="verdict-item">
+            <div class="verdict-top"><span class="verdict-badge bad">BLOCKED</span><span class="exit-code">exit 1</span></div>
+            <p>A breaking change was found. The report names the exact rule, object, and reason. CI fails the merge.</p>
           </article>
-          <article class="vcard">
-            <div class="vcard-top"><span class="verdict-badge warn">NOT CHECKED</span><span class="exit-code">exit 2</span></div>
-            <p>The check could not finish (bad flag, unreachable repo, or <code>--require-rehearsal</code> without kind). CI fails.</p>
+          <article class="verdict-item">
+            <div class="verdict-top"><span class="verdict-badge warn">NOT CHECKED</span><span class="exit-code">exit 2</span></div>
+            <p>The check could not complete (unreachable repo, bad flag, or <code>--require-rehearsal</code> without kind). CI fails.</p>
           </article>
         </div>
       </div>
     </section>
 
-    <section class="sec sec-alt" id="free">
+    <section class="sec sec-alt" id="boundaries">
       <div class="wrap">
         <div class="sec-head">
-          <p class="kicker"><span class="kicker-num">05</span> Simple &amp; honest</p>
-          <h2>Free to run everywhere. Clear about what it does.</h2>
+          <p class="kicker">Scope</p>
+          <h2>What Stageproof is, and what it leaves alone.</h2>
         </div>
-        <div class="doc-grid">
-          <article class="doc-card">
-            <h3>100% free &amp; open source</h3>
-            <p>Licensed under Apache-2.0. The CLI, GitHub Action, GitLab CI component, Helm plugin, Renovate preset, and chart index are free, with no seat limits, no accounts, and no telemetry.</p>
-          </article>
-          <article class="doc-card">
-            <h3>Your cluster stays untouched</h3>
-            <p>Everything runs on your laptop or CI runner. Charts and values never leave your machine, no AI model is called, and production clusters are never modified. Even <code>--live</code> only creates and deletes a local temporary <code>kind</code> cluster.</p>
-          </article>
-          <article class="doc-card">
-            <h3>Focused on Kubernetes upgrades</h3>
-            <p>Built for Helm charts, Argo CD Applications, Flux HelmReleases, and rendered manifests (<code>--before</code> / <code>--after</code>). It does not check Terraform providers, container image internals, Kustomize directly, or language packages.</p>
-          </article>
+        <div class="plain-grid">
+          <div class="plain-col">
+            <h3>Local, Apache-2.0, no telemetry</h3>
+            <p>The CLI, GitHub Action, GitLab CI component, Helm plugin, Renovate preset, and public chart index are all free and open source under Apache-2.0. Charts and values never leave your laptop or CI runner, nothing phones home, and production clusters are never touched.</p>
+          </div>
+          <div class="plain-col">
+            <h3>Deliberately out of scope</h3>
+            <p>Stageproof focuses strictly on Kubernetes upgrade mechanics for Helm charts, Argo CD Applications, Flux HelmReleases, and rendered manifest diffs (<code>--before</code> / <code>--after</code>). It does not scan container image CVEs, lint Terraform providers, replace language package bots, or call external AI APIs.</p>
+          </div>
         </div>
         <div class="cta-row">
-          <a class="btn btn-primary" href="docs.html#first-check">Run your first check</a>
-          <a class="btn btn-ghost" href="roadmap.html">See the roadmap</a>
+          <a class="btn btn-primary" href="docs.html#first-check">Read the quickstart</a>
+          <a class="btn btn-ghost" href="architecture.html">How a check works</a>
+          <a class="btn btn-ghost" href="roadmap.html">Roadmap</a>
         </div>
       </div>
     </section>
@@ -420,9 +414,10 @@ jobs:
         <div class="footer-brand">
           <a class="brand" href="index.html">
             <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-              <rect x="2" y="2" width="28" height="28" rx="7" fill="#0B0F17" stroke="#38BDF8" stroke-width="1.8"/>
-              <path d="M8.5 11.5h15M8.5 16h9" stroke="#64748B" stroke-width="1.8" stroke-linecap="round"/>
-              <path d="M18 21.5l2.6 2.6 4.9-5.3" stroke="#2DD4BF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="1.5" y="1.5" width="29" height="29" rx="4" fill="#141311" stroke="#2F2C27" stroke-width="1"/>
+              <rect x="5.5" y="6" width="12.5" height="15" rx="1.5" stroke="#8C867B" stroke-width="1.8"/>
+              <rect x="12" y="10" width="14.5" height="16" rx="1.5" fill="#F7F4EC"/>
+              <path d="M15.6 18.3l2.6 2.6 4.9-5.4" stroke="#C8431D" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter"/>
             </svg>
             <span class="brand-word">stageproof</span>
           </a>
@@ -454,7 +449,7 @@ jobs:
       </div>
       <div class="footer-bottom">
         <span>© 2026 Stageproof · Apache-2.0</span>
-        <span class="status-pill"><span class="dot-live"></span>v0.5.4</span>
+        <span class="status-pill">v0.5.4</span>
       </div>
     </div>
   </footer>
