@@ -69,6 +69,9 @@ type Input struct {
 	// Config is the settings file for this check. Nil means there is no file.
 	// check-pr passes the file from the base ref.
 	Config *config.Config
+	// Scope names the chart this check is for. Chart-scoped ignores and
+	// per-chart policy use it. Empty matches only repository-wide entries.
+	Scope config.Scope
 	// Facts is a cluster export the operator passed with --cluster-facts.
 	// Nil means the flag was not set. It is not read from the git tree.
 	Facts *facts.Document

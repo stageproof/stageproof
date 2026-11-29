@@ -39,6 +39,7 @@ func Run(ctx context.Context, in Input) *verdict.Report {
 		Started: in.Started,
 		Require: in.RequireRehearsal,
 		Config:  in.Config,
+		Scope:   in.Scope,
 	}
 	defer st.closeAPIServer()
 	if note := placeholderFinding(in.PlaceholderTokens); note != nil {
@@ -93,7 +94,7 @@ func Run(ctx context.Context, in Input) *verdict.Report {
 	APIs(in, st)
 
 	if in.Config != nil {
-		config.Apply(in.Config, st.Report, time.Now().UTC())
+		config.ApplyScoped(in.Config, st.Report, in.Scope, time.Now().UTC())
 	}
 	applied := len(st.Report.Findings)
 	runtimeOK, inconclusive := Rehearse(ctx, in, st)
@@ -105,7 +106,7 @@ func Run(ctx context.Context, in Input) *verdict.Report {
 		inconclusive = true
 	}
 	if in.Config != nil {
-		config.ApplyNew(in.Config, st.Report, applied, time.Now().UTC())
+		config.ApplyNewScoped(in.Config, st.Report, in.Scope, applied, time.Now().UTC())
 	}
 	st.Report.Findings = report.OrderFindings(st.Report.Findings)
 	st.Report.DurationMs = time.Since(in.Started).Milliseconds()

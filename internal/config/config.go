@@ -24,7 +24,10 @@ type Config struct {
 	CRDFiles             []string          `yaml:"crdFiles,omitempty"`
 	Ignores              []Ignore          `yaml:"ignores,omitempty"`
 	Policy               map[string]string `yaml:"policy,omitempty"`
-	Smoke                []SmokeTest       `yaml:"smoke,omitempty"`
+	// Exclude is a list of path globs. check-pr skips a discovered target
+	// whose path matches one of them. The list is read from the base ref.
+	Exclude []string    `yaml:"exclude,omitempty"`
+	Smoke   []SmokeTest `yaml:"smoke,omitempty"`
 
 	// Legacy aliases accepted when loading older configs
 	TargetKubernetes string   `yaml:"targetKubernetes,omitempty"`
@@ -38,6 +41,9 @@ type Chart struct {
 	Name        string   `yaml:"name"`
 	Path        string   `yaml:"path"`
 	ValuesFiles []string `yaml:"valuesFiles,omitempty"`
+	// Policy overrides the repository policy for this chart.
+	// A chart entry wins when its key is at least as long as the repository key.
+	Policy map[string]string `yaml:"policy,omitempty"`
 }
 
 // Application is a Helm chart whose version and values live in other files,
@@ -84,8 +90,11 @@ func (s SmokeTest) Duration() (time.Duration, error) {
 type Ignore struct {
 	Rule     string `yaml:"rule"`
 	Resource string `yaml:"resource,omitempty"`
-	Reason   string `yaml:"reason"`
-	Expires  string `yaml:"expires"`
+	// Chart limits the ignore to one chart name or repo-relative path.
+	// Empty and * match every chart. The value is a glob.
+	Chart   string `yaml:"chart,omitempty"`
+	Reason  string `yaml:"reason"`
+	Expires string `yaml:"expires"`
 }
 
 // FirstCapture returns the first parenthesized group of pattern in text.
@@ -166,14 +175,17 @@ func (c *Config) validate() error {
 			return fmt.Errorf("ignores[%d]: expires must be a date YYYY-MM-DD", i)
 		}
 	}
-	for rule, level := range c.Policy {
-		if strings.TrimSpace(rule) == "" {
-			return fmt.Errorf("policy: a rule id is required")
+	if err := validatePolicy("policy", c.Policy); err != nil {
+		return err
+	}
+	for i, ch := range c.Charts {
+		if err := validatePolicy(fmt.Sprintf("charts[%d].policy", i), ch.Policy); err != nil {
+			return err
 		}
-		switch level {
-		case "block", "warn", "info":
-		default:
-			return fmt.Errorf("policy %s: level must be block, warn, or info", rule)
+	}
+	for i, pattern := range c.Exclude {
+		if strings.TrimSpace(pattern) == "" {
+			return fmt.Errorf("exclude[%d]: pattern is empty", i)
 		}
 	}
 	for i, sm := range c.Smoke {
@@ -188,6 +200,36 @@ func (c *Config) validate() error {
 		}
 	}
 	return nil
+}
+
+func validatePolicy(where string, policy map[string]string) error {
+	for rule, level := range policy {
+		if strings.TrimSpace(rule) == "" {
+			return fmt.Errorf("%s: a rule id is required", where)
+		}
+		switch level {
+		case "block", "warn", "info":
+		default:
+			return fmt.Errorf("%s %s: level must be block, warn, or info", where, rule)
+		}
+	}
+	return nil
+}
+
+// Excludes reports whether a discovered check-pr target matches an exclude glob.
+// name is the chart or application name. path is the repo-relative path.
+func (c *Config) Excludes(path, name string) bool {
+	if c == nil {
+		return false
+	}
+	path = filepath.ToSlash(strings.TrimSpace(path))
+	name = strings.TrimSpace(name)
+	for _, pattern := range c.Exclude {
+		if pathMatch(pattern, path) || (name != "" && pathMatch(pattern, name)) {
+			return true
+		}
+	}
+	return false
 }
 
 // ValuesFilesFor returns the values files listed for the chart at chartPath.

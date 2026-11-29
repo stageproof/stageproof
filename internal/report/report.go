@@ -64,6 +64,19 @@ func WriteJSON(w io.Writer, r *verdict.Report) error {
 	return enc.Encode(r)
 }
 
+// findingLocation is the line under a rule id.
+// resource: is the string an ignore matches. The file is not part of that match.
+func findingLocation(f verdict.Finding) string {
+	switch {
+	case f.File != "" && f.Resource != "":
+		return f.File + "  resource: " + f.Resource
+	case f.Resource != "":
+		return "resource: " + f.Resource
+	default:
+		return f.File
+	}
+}
+
 func WriteTerminal(w io.Writer, r *verdict.Report) {
 	writeTerminal(w, r, ColorEnabled(w))
 }
@@ -148,14 +161,7 @@ func writeTerminal(w io.Writer, r *verdict.Report, color bool) {
 			case verdict.SeverityWarning:
 				code, label = ansiYellow, "WARN"
 			}
-			loc := f.Resource
-			if f.File != "" {
-				if loc != "" {
-					loc = f.File + " (" + loc + ")"
-				} else {
-					loc = f.File
-				}
-			}
+			loc := findingLocation(f)
 			fmt.Fprintf(w, "  %s  %s\n", paint(color, code, label), paint(color, code, f.RuleID))
 			if loc != "" {
 				fmt.Fprintf(w, "         %s\n", paint(color, ansiDim, loc))
@@ -196,6 +202,7 @@ type Combined struct {
 	ExitCode      int               `json:"exit_code"`
 	HeadGit       string            `json:"head_git,omitempty"`
 	Reports       []*verdict.Report `json:"reports"`
+	Excluded      []string          `json:"excluded,omitempty"`
 }
 
 func WriteCombinedJSON(w io.Writer, c *Combined) error {

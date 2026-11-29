@@ -69,6 +69,7 @@ Live Cluster Test (temporary kind cluster on this machine):
   --timeout <dur>          Readiness wait timeout per step (default 10m)
 
 Output:
+  --config <file>          Settings file. Default is .stageproof.yaml in the working directory when that file exists. check-pr does not use this flag.
   --format <fmt>           text | markdown | json | sarif (default "text")
   --out <file>             Save JSON evidence report to file
   --comment-file <file>    Also write the Markdown merge-request comment (job log stays colored text)
