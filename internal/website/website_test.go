@@ -151,7 +151,7 @@ func TestFontsAreSelfHosted(t *testing.T) {
 	}
 
 	css := read(t, filepath.Join("assets", "styles.css"))
-	for _, font := range []string{"inter-latin", "space-grotesk-latin", "jetbrains-mono-latin"} {
+	for _, font := range []string{"newsreader-latin", "newsreader-latin-italic", "ibm-plex-sans-latin", "ibm-plex-mono-latin-400", "ibm-plex-mono-latin-600"} {
 		if !strings.Contains(css, `url("fonts/`+font+`.woff2")`) {
 			t.Errorf("styles.css does not load %s", font)
 		}
@@ -167,8 +167,8 @@ func TestFontsAreSelfHosted(t *testing.T) {
 		t.Error("fonts/LICENSE.txt does not carry the OFL")
 	}
 	for _, page := range pages {
-		if !strings.Contains(read(t, page), `href="assets/fonts/inter-latin.woff2" as="font"`) {
-			t.Errorf("%s does not preload Inter", page)
+		if !strings.Contains(read(t, page), `href="assets/fonts/newsreader-latin.woff2" as="font"`) {
+			t.Errorf("%s does not preload Newsreader", page)
 		}
 	}
 }
