@@ -72,6 +72,11 @@
         "reports": {
           "type": "array",
           "items": { "$ref": "#/$defs/report" }
+        },
+        "excluded": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Repo-relative paths check-pr skipped because they matched exclude."
         }
       }
     },
