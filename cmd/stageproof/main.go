@@ -19,6 +19,7 @@ import (
 	"github.com/stageproof/stageproof/internal/helm"
 	"github.com/stageproof/stageproof/internal/rehearse"
 	"github.com/stageproof/stageproof/internal/verdict"
+	"gopkg.in/yaml.v3"
 )
 
 // version is the release tag. A release build replaces it with the tag.
@@ -153,6 +154,7 @@ func runCheckCollect(ctx context.Context, args []string, collected *[]*verdict.R
 	runHelmTest := fs.Bool("helm-test", false, "Run helm test hook after upgrade")
 	timeout := fs.Duration("timeout", rehearse.DefaultReadinessTimeout, "Readiness wait per step. Heavy charts need several minutes.")
 	format := fs.String("format", "text", "Output format: text | markdown | json | sarif")
+	configFile := fs.String("config", "", "Settings file. The default is .stageproof.yaml in the working directory when that file exists.")
 	outPath := fs.String("out", "", "Optional JSON report output file")
 	commentFile := fs.String("comment-file", "", "Also write the Markdown merge-request comment to this file")
 	chartRepo := fs.String("repo", "", "Helm repository URL or oci:// registry. Requires --chart, --from, and --to")
@@ -207,6 +209,17 @@ func runCheckCollect(ctx context.Context, args []string, collected *[]*verdict.R
 	if injected, ok := config.FromContext(ctx); ok {
 		cfg = injected.Config
 		configChanged = injected.Changed
+	} else if flagWasSet(fs, "config") {
+		if strings.TrimSpace(*configFile) == "" {
+			fmt.Fprintln(os.Stderr, "stageproof: --config requires a file path")
+			return 2
+		}
+		loaded, cfgErr := config.Load(*configFile)
+		if cfgErr != nil {
+			fmt.Fprintf(os.Stderr, "stageproof: --config %s: %v\n", *configFile, cfgErr)
+			return 2
+		}
+		cfg = loaded
 	} else if loaded, cfgErr := config.Load(".stageproof.yaml"); cfgErr != nil {
 		if !os.IsNotExist(cfgErr) {
 			fmt.Fprintf(os.Stderr, "stageproof: .stageproof.yaml: %v\n", cfgErr)
@@ -342,6 +355,7 @@ func runCheckCollect(ctx context.Context, args []string, collected *[]*verdict.R
 			Started:          tStart,
 			Config:           cfg,
 			Facts:            factDoc,
+			Scope:            chartScope(headDir),
 		})
 		emit(rep)
 		return rep.ExitCode
@@ -655,6 +669,7 @@ func runCheckCollect(ctx context.Context, args []string, collected *[]*verdict.R
 		Started:           tStart,
 		Config:            cfg,
 		Facts:             factDoc,
+		Scope:             checkScope(headDir, *argoFile, *fluxFile),
 	})
 	emit(rep)
 	return rep.ExitCode
@@ -790,6 +805,34 @@ func remoteFlagError(repo, chart, from, to string, conflicts []string) string {
 		return "stageproof check: --from and --to must be chart versions when --repo is set"
 	}
 	return ""
+}
+
+func checkScope(chartDir, argoFile, fluxFile string) config.Scope {
+	if strings.TrimSpace(argoFile) != "" {
+		return config.Scope{Path: filepath.ToSlash(argoFile)}
+	}
+	if strings.TrimSpace(fluxFile) != "" {
+		return config.Scope{Path: filepath.ToSlash(fluxFile)}
+	}
+	return chartScope(chartDir)
+}
+
+func chartScope(dir string) config.Scope {
+	dir = strings.TrimSpace(dir)
+	if dir == "" {
+		return config.Scope{}
+	}
+	name := filepath.Base(dir)
+	raw, err := os.ReadFile(filepath.Join(dir, "Chart.yaml"))
+	if err == nil {
+		var meta struct {
+			Name string `yaml:"name"`
+		}
+		if yaml.Unmarshal(raw, &meta) == nil && strings.TrimSpace(meta.Name) != "" {
+			name = strings.TrimSpace(meta.Name)
+		}
+	}
+	return config.Scope{Name: name, Path: filepath.ToSlash(dir)}
 }
 
 func remoteRepoOK(repo string) bool {

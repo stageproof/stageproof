@@ -27,17 +27,18 @@ type State struct {
 	RepairSkipSchema    bool
 	HeadUpgradeFallback bool
 	Started             time.Time
-	Require           bool
-	Stopped           bool
-	APIServerRan      bool
-	APIServerVersion  string
-	NextAPIServerRan  bool
-	StoredBefore      [][]byte
-	StoredAfter       [][]byte
-	Config            *config.Config
-	apiServer         *apiserver.Server
-	apiServerPrepared bool
-	apiServerStartErr error
+	Require             bool
+	Stopped             bool
+	APIServerRan        bool
+	APIServerVersion    string
+	NextAPIServerRan    bool
+	StoredBefore        [][]byte
+	StoredAfter         [][]byte
+	Config              *config.Config
+	Scope               config.Scope
+	apiServer           *apiserver.Server
+	apiServerPrepared   bool
+	apiServerStartErr   error
 }
 
 func (s *State) closeAPIServer() {
@@ -50,7 +51,7 @@ func (s *State) closeAPIServer() {
 
 func (s *State) stop(runtimeOK, couldNotCheck bool) {
 	if s.Config != nil && s.Report != nil {
-		config.Apply(s.Config, s.Report, time.Now().UTC())
+		config.ApplyScoped(s.Config, s.Report, s.Scope, time.Now().UTC())
 	}
 	s.Report.DurationMs = time.Since(s.Started).Milliseconds()
 	s.Report.Finalize(runtimeOK, couldNotCheck, s.Require)

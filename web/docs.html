@@ -307,7 +307,7 @@ k8s  1.35  ·  checked: files, API server 1.35.0
   ✓ PASS  k8s 1.35 compatibility   current Kubernetes was checked by API server 1.35.0
 
   ERROR  k8s.apply.immutable_field
-         Job/default/stageproof-rel-nacos-init-db
+         resource: Job/default/stageproof-rel-nacos-init-db
          Kubernetes rejected the update. `spec.template` is immutable.
 
 verdict  BLOCKED (exit 1)  · 10560ms · 0 AI calls</pre>
@@ -640,7 +640,7 @@ Restarts
   ✓ PASS  k8s 1.33 compatibility   0 removed APIs or selector breaks on K8s 1.33
 
   INFO  impact.restart
-         Deployment/default/web
+         resource: Deployment/default/web
          The pod template of Deployment/default/web changed at spec.template.spec.containers[name=app].image. The pods will restart. A restart is normal for an upgrade.
   WARN  helm.image.changed
          1 container image changed. Deployment/default/web.template.spec.containers[0] app container moves from nginx:1.27 to nginx:1.28.
@@ -725,7 +725,7 @@ Restarts
   ✓ PASS  k8s 1.35 compatibility   0 removed APIs or selector breaks on K8s 1.35
 
   INFO  impact.restart
-         Deployment/default/web
+         resource: Deployment/default/web
          The pod template of Deployment/default/web changed at spec.template.spec.containers[name=app].image. The pods will restart. A restart is normal for an upgrade.
   WARN  helm.image.changed
          1 container image changed. Deployment/default/web.template.spec.containers[0] app container moves from nginx:1.27 to nginx:1.28.
@@ -783,7 +783,7 @@ Restarts
   ✓ PASS  k8s 1.33 compatibility   0 removed APIs or selector breaks on K8s 1.33
 
   INFO  impact.restart
-         Deployment/default/web
+         resource: Deployment/default/web
          The pod template of Deployment/default/web changed at spec.template.spec.containers[name=app].image. The pods will restart. A restart is normal for an upgrade.
   WARN  helm.image.changed
          1 container image changed. Deployment/default/web.template.spec.containers[0] app container moves from nginx:1.27 to nginx:1.28.
@@ -865,7 +865,7 @@ Restarts
   ✓ PASS  k8s 1.35 compatibility   0 removed APIs or selector breaks on K8s 1.35
 
   INFO  impact.restart
-         Deployment/default/web
+         resource: Deployment/default/web
          The pod template of Deployment/default/web changed at spec.template.spec.containers[name=app].image. The pods will restart. A restart is normal for an upgrade.
   WARN  helm.image.changed
          1 container image changed. Deployment/default/web.template.spec.containers[0] app container moves from nginx:1.27 to nginx:1.28.
@@ -951,7 +951,7 @@ Restarts
   ✓ PASS  k8s 1.35 compatibility   0 removed APIs or selector breaks on K8s 1.35
 
   INFO  impact.restart
-         Deployment/stageproof-check/stageproof-rel-metrics-server
+         resource: Deployment/stageproof-check/stageproof-rel-metrics-server
          The pod template of Deployment/stageproof-check/stageproof-rel-metrics-server changed at spec.template.spec.containers[name=metrics-server].image. The pods will restart. A restart is normal for an upgrade.
   WARN  helm.release.app_version_changed
          appVersion moves from 0.7.2 to 0.8.0. The image that the chart runs may change with it.
@@ -1062,10 +1062,10 @@ Restarts
   ✓ PASS  k8s 1.33 compatibility   0 removed APIs or selector breaks on K8s 1.33
 
   ERROR  helm.values.silently_dropped
-         charts/webapp/values-prod.yaml (config.logLevel)
+         charts/webapp/values-prod.yaml  resource: config.logLevel
          Values key `config.logLevel` was consumed in baseline chart but is silently ignored in upgraded chart.
   INFO  impact.restart
-         Deployment/default/web
+         resource: Deployment/default/web
          The pod template of Deployment/default/web changed at spec.template.spec.containers[name=app].env[name=LOG_LEVEL].value. The pods will restart. A restart is normal for an upgrade.
   WARN  helm.release.version_span
          Chart version moves from 1.4.0 to 2.0.0, a new major version.
@@ -1164,7 +1164,7 @@ k8s  1.35  ·  checked: files, API server 1.35.0
          1 container image changed. Job/default/migrate.template.spec.containers[0] job container moves from busybox:1.36 to busybox:1.37.
          The render names a different image, including images on custom resources and images passed as container arguments. Whether that tag exists is a separate check.
   ERROR  k8s.apply.immutable_field
-         Job/default/migrate
+         resource: Job/default/migrate
          Kubernetes rejected the update. `spec.template` is immutable.
 
 verdict  BLOCKED (exit 1)  · 2668ms · 0 AI calls</pre>
@@ -1451,7 +1451,7 @@ Restarts
   ✓ PASS  k8s 1.33 compatibility   0 removed APIs or selector breaks on K8s 1.33
 
   INFO  impact.restart
-         Deployment/default/demo
+         resource: Deployment/default/demo
          The pod template of Deployment/default/demo changed at spec.template.spec.containers[name=app].image. The pods will restart. A restart is normal for an upgrade.
   WARN  helm.image.changed
          1 container image changed. Deployment/default/demo.template.spec.containers[0] app container moves from nginx:1.27-alpine to nginx:1.28-alpine.
@@ -1698,11 +1698,11 @@ k8s  1.33  ·  checked: files
   ✓ PASS  k8s 1.33 compatibility   0 blockers (2 deprecation, EOL, or CRD warnings)
 
   WARN  k8s.crd.oversized_annotation_limit
-         CustomResourceDefinition/default/applications.argoproj.io
+         resource: CustomResourceDefinition/default/applications.argoproj.io
          CRD size is 550 KiB (>256 KiB client-side `last-applied-configuration` limit).
          1-line fixes -> Argo CD: `syncOptions: [ServerSideApply=true]` | Flux: `install/upgrade.crds: CreateReplace` | Helm v4: `helm upgrade --server-side` | kubectl: `kubectl apply --server-side -f crds/` (pass `--server-side-apply` if already enabled).
   WARN  k8s.crd.oversized_annotation_limit
-         CustomResourceDefinition/default/applicationsets.argoproj.io
+         resource: CustomResourceDefinition/default/applicationsets.argoproj.io
          CRD size is 2778 KiB (>256 KiB client-side `last-applied-configuration` limit).
          1-line fixes -> Argo CD: `syncOptions: [ServerSideApply=true]` | Flux: `install/upgrade.crds: CreateReplace` | Helm v4: `helm upgrade --server-side` | kubectl: `kubectl apply --server-side -f crds/` (pass `--server-side-apply` if already enabled).
 
@@ -2122,13 +2122,13 @@ Restarts
   ✓ PASS  k8s 1.35 compatibility   0 removed APIs or selector breaks on K8s 1.35
 
   INFO  impact.restart
-         Deployment/stageproof-check/stageproof-rel-cert-manager
+         resource: Deployment/stageproof-check/stageproof-rel-cert-manager
          The pod template of Deployment/stageproof-check/stageproof-rel-cert-manager changed at spec.template.metadata.labels.app.kubernetes.io/version. The pods will restart. A restart is normal for an upgrade.
   INFO  impact.restart
-         Deployment/stageproof-check/stageproof-rel-cert-manager-cainjector
+         resource: Deployment/stageproof-check/stageproof-rel-cert-manager-cainjector
          The pod template of Deployment/stageproof-check/stageproof-rel-cert-manager-cainjector changed at spec.template.metadata.labels.app.kubernetes.io/version. The pods will restart. A restart is normal for an upgrade.
   INFO  impact.restart
-         Deployment/stageproof-check/stageproof-rel-cert-manager-webhook
+         resource: Deployment/stageproof-check/stageproof-rel-cert-manager-webhook
          The pod template of Deployment/stageproof-check/stageproof-rel-cert-manager-webhook changed at spec.template.metadata.labels.app.kubernetes.io/version. The pods will restart. A restart is normal for an upgrade.
   WARN  helm.release.app_version_changed
          appVersion moves from v1.21.2 to v1.21.3. The image that the chart runs may change with it.
@@ -2313,8 +2313,9 @@ charts:
     <tr><td><code>requireRehearsal</code></td><td>A check that was not rehearsed is <code>NOT CHECKED</code> (exit 2) instead of <code>PASSED</code>. Same as <code>--require-rehearsal</code>.</td><td><code>true</code> in the file turns it on. Passing the flag does the same.</td></tr>
     <tr><td><code>crdFiles</code></td><td>CRDs to install before a live rehearsal. Same as <code>--crd-file</code>.</td><td>The file is used when the flag is not given.</td></tr>
     <tr><td><code>charts</code></td><td>The values files of each chart. Used by <code>stageproof check-pr</code>. See <a href="#values-files">Check each values file of a chart</a>.</td><td>There is no flag for it. <code>check-pr</code> uses the list on the base ref.</td></tr>
-    <tr><td><code>ignores</code></td><td>A finding that stays in the report and does not make the result <code>BLOCKED</code>. Each entry needs <code>rule</code>, <code>reason</code>, and <code>expires</code> (<code>YYYY-MM-DD</code>, and that date still matches). <code>resource</code> is a glob. <code>*</code> matches every resource. The rule is the exact id, not a prefix.</td><td>There is no flag for it. <code>check-pr</code> uses the entries on the base ref.</td></tr>
-    <tr><td><code>policy</code></td><td>A rule id or a prefix, mapped to <code>block</code>, <code>warn</code>, or <code>info</code>. The longest match wins. <code>impact.delete</code> matches <code>impact.delete.pvc</code>.</td><td>There is no flag for it. <code>check-pr</code> uses the map on the base ref.</td></tr>
+    <tr><td><code>ignores</code></td><td>A finding that stays in the report and does not make the result <code>BLOCKED</code>. Each entry needs <code>rule</code>, <code>reason</code>, and <code>expires</code> (<code>YYYY-MM-DD</code>, and that date still matches). <code>resource</code> is a glob and matches the <code>resource:</code> line in the text report, not the file name. <code>*</code> matches every resource. <code>chart</code> is an optional glob of the chart name or repo-relative path. Empty matches every chart. The rule is the exact id, not a prefix.</td><td>There is no flag for it. <code>check-pr</code> uses the entries on the base ref. <code>stageproof check</code> reads them from <code>--config</code> or from <code>.stageproof.yaml</code>.</td></tr>
+    <tr><td><code>policy</code></td><td>A rule id or a prefix, mapped to <code>block</code>, <code>warn</code>, or <code>info</code>. The longest match wins. <code>impact.delete</code> matches <code>impact.delete.pvc</code>. A <code>policy</code> map on one <code>charts</code> entry overrides this map for that chart when the prefix is the same length or longer.</td><td>There is no flag for it. <code>check-pr</code> uses the map on the base ref.</td></tr>
+    <tr><td><code>exclude</code></td><td>Path globs <code>check-pr</code> skips. <code>*</code> stays inside one path segment. <code>**</code> crosses segments. A skipped path is printed on stderr and listed in the JSON <code>excluded</code> field.</td><td>There is no flag for it. <code>check-pr</code> uses the list on the base ref.</td></tr>
     <tr><td><code>smoke</code></td><td>Commands that run in the temporary cluster after the upgrade and before the rollback. Each entry needs <code>name</code> and <code>run</code>. <code>timeout</code> is a Go duration greater than zero. The default is <code>2m</code>.</td><td>There is no flag for it. The commands run only with <code>--live</code>. <code>check-pr</code> uses the list on the base ref.</td></tr>
   </tbody>
 </table></div>
@@ -2387,11 +2388,11 @@ Restarts
   ✓ PASS  k8s 1.33 compatibility   0 removed APIs or selector breaks on K8s 1.33
 
   ERROR  helm.values.silently_dropped
-         testdata/dropped/values.yaml (message)
+         testdata/dropped/values.yaml  resource: message
          Values key `message` was consumed in baseline chart but is silently ignored in upgraded chart.
          ignored until 2099-01-01: The chart renamed this key.
   INFO  impact.restart
-         Deployment/default/demo
+         resource: Deployment/default/demo
          The pod template of Deployment/default/demo changed at spec.template.spec.containers[name=app].args[0]. The pods will restart. A restart is normal for an upgrade.
 
 verdict  PASSED (exit 0)  · 232ms · 0 AI calls
@@ -2512,17 +2513,17 @@ Restarts
   ✓ PASS  k8s 1.35 compatibility   0 removed APIs or selector breaks on K8s 1.35
 
   INFO  impact.restart
-         Deployment/default/demo
+         resource: Deployment/default/demo
          The pod template of Deployment/default/demo changed at spec.template.spec.containers[name=app].image. The pods will restart. A restart is normal for an upgrade.
   WARN  helm.image.changed
          1 container image changed. Deployment/default/demo.template.spec.containers[0] app container moves from nginx:1.27-alpine to public.ecr.aws/docker/library/nginx:stageproof-no-such-tag.
          The render names a different image, including images on custom resources and images passed as container arguments. Whether that tag exists is a separate check.
   INFO  supply.image.moved
-         Deployment/default/demo.template.spec.containers[0] app
+         resource: Deployment/default/demo.template.spec.containers[0] app
          Image repository changed from `index.docker.io/library/nginx` to `public.ecr.aws/docker/library/nginx`.
          The registry or the repository is different. The tag check still asks the new repository.
   ERROR  supply.image.not_found
-         Deployment/default/demo.template.spec.containers[0] app
+         resource: Deployment/default/demo.template.spec.containers[0] app
          Image `public.ecr.aws/docker/library/nginx:stageproof-no-such-tag` was not found.
          The registry answered that this tag or digest is not there.
 

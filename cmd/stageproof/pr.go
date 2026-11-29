@@ -242,18 +242,42 @@ func runCheckPRCtx(ctx context.Context, args []string) int {
 	ctx = config.WithCheck(ctx, baseCfg, configChanged)
 	set := adapter.NewWithConfig(baseCfg)
 	targets := set.Discover(".", changed)
+	var excluded []string
+	if baseCfg != nil {
+		kept := make([]adapter.Target, 0, len(targets))
+		for _, target := range targets {
+			if baseCfg.Excludes(target.Path, target.Name) {
+				excluded = append(excluded, filepath.ToSlash(target.Path))
+				continue
+			}
+			kept = append(kept, target)
+		}
+		targets = kept
+	}
+	if len(excluded) > 0 {
+		fmt.Fprintf(os.Stderr, "stageproof check-pr: excluded %s\n", strings.Join(excluded, ", "))
+	}
 	if len(targets) == 0 {
 		machineOut := strings.EqualFold(*format, "json") || strings.EqualFold(*format, "sarif")
-		if machineOut {
-			fmt.Fprintf(os.Stderr, "stageproof check-pr: no Helm charts, Argo CD Applications, or Flux HelmReleases modified between %s and %s.\n", *currentGit, *newGit)
-		} else {
-			fmt.Printf("stageproof check-pr: no Helm charts, Argo CD Applications, or Flux HelmReleases modified between %s and %s.\n", *currentGit, *newGit)
+		if len(excluded) == 0 {
+			if machineOut {
+				fmt.Fprintf(os.Stderr, "stageproof check-pr: no Helm charts, Argo CD Applications, or Flux HelmReleases modified between %s and %s.\n", *currentGit, *newGit)
+			} else {
+				fmt.Printf("stageproof check-pr: no Helm charts, Argo CD Applications, or Flux HelmReleases modified between %s and %s.\n", *currentGit, *newGit)
+			}
 		}
 		if !configChanged {
+			combined := &report.Combined{Verdict: verdict.Passed, ExitCode: 0, Reports: []*verdict.Report{}, Excluded: excluded}
 			if strings.EqualFold(*format, "sarif") {
 				_ = report.WriteSARIF(os.Stdout, nil, version, string(verdict.Passed), 0)
 			} else if strings.EqualFold(*format, "json") {
-				_ = report.WriteCombinedJSON(os.Stdout, &report.Combined{Verdict: verdict.Passed, ExitCode: 0, Reports: []*verdict.Report{}})
+				_ = report.WriteCombinedJSON(os.Stdout, combined)
+			}
+			if *outPath != "" {
+				if f, cErr := os.Create(*outPath); cErr == nil {
+					_ = report.WriteCombinedJSON(f, combined)
+					_ = f.Close()
+				}
 			}
 			return 0
 		}
@@ -283,7 +307,7 @@ func runCheckPRCtx(ctx context.Context, args []string) int {
 		} else if strings.EqualFold(*format, "markdown") || strings.EqualFold(*format, "md") {
 			report.WriteMarkdown(os.Stdout, rep)
 		}
-		combined := &report.Combined{Verdict: rep.Verdict, ExitCode: rep.ExitCode, Reports: reports}
+		combined := &report.Combined{Verdict: rep.Verdict, ExitCode: rep.ExitCode, Reports: reports, Excluded: excluded}
 		if *outPath != "" {
 			if f, cErr := os.Create(*outPath); cErr == nil {
 				_ = report.WriteCombinedJSON(f, combined)
@@ -418,7 +442,7 @@ func runCheckPRCtx(ctx context.Context, args []string) int {
 		}
 	}
 
-	combined := &report.Combined{Verdict: worst, ExitCode: worst.ExitCode(), HeadGit: headSHA, Reports: reports}
+	combined := &report.Combined{Verdict: worst, ExitCode: worst.ExitCode(), HeadGit: headSHA, Reports: reports, Excluded: excluded}
 	if strings.EqualFold(*format, "sarif") {
 		_ = report.WriteSARIF(os.Stdout, reports, version, string(worst), worst.ExitCode())
 	}

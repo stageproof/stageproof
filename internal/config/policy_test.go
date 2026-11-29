@@ -127,6 +127,62 @@ func TestIgnoreRuleIsExact(t *testing.T) {
 	}
 }
 
+func TestChartPolicyWinsAtTheSamePrefix(t *testing.T) {
+	cfg, err := LoadBytes("x", []byte(`
+policy:
+  helm.values.silently_dropped: block
+charts:
+  - name: a
+    path: charts/a
+    policy:
+      helm.values.silently_dropped: warn
+ignores:
+  - rule: helm.values.silently_dropped
+    resource: image.tag
+    chart: charts/b
+    reason: only b
+    expires: "2099-01-01"
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 11, 21, 0, 0, 0, 0, time.UTC)
+	finding := verdict.Finding{RuleID: "helm.values.silently_dropped", Severity: verdict.SeverityBlocker, Resource: "image.tag", Message: "dropped"}
+	a := &verdict.Report{Findings: []verdict.Finding{finding}}
+	ApplyScoped(cfg, a, Scope{Name: "a", Path: "charts/a"}, now)
+	if a.Findings[0].Severity != verdict.SeverityWarning || a.Findings[0].Ignored {
+		t.Fatalf("chart a: %+v", a.Findings[0])
+	}
+	b := &verdict.Report{Findings: []verdict.Finding{finding}}
+	ApplyScoped(cfg, b, Scope{Name: "b", Path: "charts/b"}, now)
+	if !b.Findings[0].Ignored || b.Findings[0].Severity != verdict.SeverityBlocker {
+		t.Fatalf("chart b: %+v", b.Findings[0])
+	}
+	other := &verdict.Report{Findings: []verdict.Finding{finding}}
+	Apply(cfg, other, now)
+	if other.Findings[0].Ignored {
+		t.Fatal("a chart-scoped ignore matched a check with no chart")
+	}
+}
+
+func TestPathMatchKeepsASingleStarInOneSegment(t *testing.T) {
+	if !pathMatch("experimental/*", "experimental/wip-chart") {
+		t.Fatal("one segment")
+	}
+	if pathMatch("experimental/*", "experimental/wip-chart/Chart.yaml") {
+		t.Fatal("a single star crossed a slash")
+	}
+	if !pathMatch("experimental/**", "experimental/wip-chart/Chart.yaml") {
+		t.Fatal("double star should cross slashes")
+	}
+	if !pathMatch("apps/legacy-appset.yaml", "apps/legacy-appset.yaml") {
+		t.Fatal("exact file")
+	}
+	if pathMatch("apps/legacy-appset.yaml", "apps/prod.yaml") {
+		t.Fatal("a sibling file matched")
+	}
+}
+
 func TestGlobMatchesAcrossSlashes(t *testing.T) {
 	if !globMatch("Deployment/*", "Deployment/default/web") {
 		t.Fatal("star should match slashes")
