@@ -4,11 +4,11 @@
 
 # Stageproof
 
-**Free, open-source (Apache-2.0) single binary that checks a Kubernetes upgrade before you merge it.**
+**Free, open-source (Apache-2.0) single binary that catches breaking Helm chart upgrades before they hit your cluster.**
 
 No account. No cluster credentials. **0 AI calls.** A config file is only for listing the values files a pull request should check.
 
-Stageproof compares the Helm chart, Argo CD Application, Flux HelmRelease, or rendered YAML you run today with the version you are about to merge. Pass your values with `-f`, or let Argo CD and Flux use the values files those manifests already name. It runs a local Kubernetes API server on your machine and exits `0`, `1`, or `2`.
+Stageproof compares the Helm chart, Argo CD Application, Flux HelmRelease, or rendered YAML you run today with the next version. Pass your values with `-f`, or let Argo CD and Flux use the values files those manifests already name. It runs a local Kubernetes API server on your machine and exits `0`, `1`, or `2`.
 
 [Website & Docs](https://stageproof.github.io/stageproof/) · [300-Chart Public Index](https://stageproof.github.io/index/) · [GitHub Action](https://github.com/stageproof/action) · [Accuracy Report](docs/accuracy.md)
 
@@ -267,7 +267,7 @@ gh attestation verify stageproof_0.5.4_linux_amd64.tar.gz --repo stageproof/stag
 
 - Never modifies your repository or contacts your production cluster.
 - Never sends your charts or values to an external Stageproof service or AI model. Pass `--offline` to skip container registry HEAD checks and `--api-server off` to skip downloading local `kube-apiserver` binaries.
-- Built for Kubernetes upgrades (Helm, Argo CD, Flux, rendered YAML). Does not check Terraform providers, container image internals, Kustomize directly, or language packages. Full boundaries: [docs/scope.md](docs/scope.md).
+- Built for Helm chart upgrades (a chart on disk, Argo CD, Flux, or rendered YAML). Does not check Terraform providers, container image internals, Kustomize directly, or language packages. Full boundaries: [docs/scope.md](docs/scope.md).
 
 ## Documentation & License
 
