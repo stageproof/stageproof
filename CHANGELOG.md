@@ -5,12 +5,15 @@ Stageproof is not 1.0. The rules for what a version may change are in [docs/vers
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-30
+
 ### Added
 
 - `stageproof check --config <file>` reads that settings file. A missing or invalid file exits 2. `check-pr` still reads `.stageproof.yaml` from the base ref and does not take `--config`.
 - `.stageproof.yaml` `ignores[].chart` limits an ignore to one chart name or path. `charts[].policy` overrides the repository `policy` for that chart. The longest prefix wins, and the chart entry wins when the prefix length is the same.
 - `.stageproof.yaml` `exclude` is a list of path globs. `check-pr` skips a discovered target that matches. `*` stays in one path segment. `**` crosses segments. The list is read from the base ref. A matching path is named on stderr and in the JSON `excluded` field. `docs/report.schema.json` allows that field on the combined report.
 - The text report prints `resource:` on its own, next to the file, so the string an ignore matches is the resource and not the file name.
+- The Helm plugin default download is `v0.6.0`.
 
 ## [0.5.4] - 2026-11-26
 
