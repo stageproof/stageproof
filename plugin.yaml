@@ -1,5 +1,5 @@
 name: stageproof
-version: 0.5.4
+version: 0.6.0
 usage: check a Helm chart upgrade
 description: Catch breaking Helm chart upgrades before they hit your cluster. The install hook downloads the released binary and checks checksums.txt.
 ignoreFlags: false
