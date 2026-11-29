@@ -4,10 +4,10 @@
   <meta charset="utf-8" />
   <script>try{if(localStorage.getItem("stageproof-theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Stageproof - Check a Kubernetes upgrade before you merge it</title>
+  <title>Stageproof - Catch breaking Helm chart upgrades before they hit your cluster</title>
   <meta name="description" content="Open-source CLI that diffs your current Helm, Argo CD, Flux, or Kubernetes manifests against an incoming release using a local kube-apiserver. No account, no cluster access, 0 AI calls." />
-  <meta property="og:title" content="Stageproof - Check a Kubernetes upgrade before you merge it" />
-  <meta property="og:description" content="Diffs the Helm, Argo CD, or Flux release you run today against the one in your pull request, locally with a real kube-apiserver. Exits 0, 1, or 2." />
+  <meta property="og:title" content="Stageproof - Catch breaking Helm chart upgrades before they hit your cluster" />
+  <meta property="og:description" content="Diffs the Helm chart you run today against the next chart version, locally, with a real kube-apiserver. Exits 0, 1, or 2." />
   <meta property="og:type" content="website" />
   <meta name="theme-color" content="#F7F4EC" />
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
@@ -59,7 +59,7 @@
 
         <div class="hero-inner">
           <div class="hero-copy">
-            <h1>Know if a Kubernetes upgrade will break <em>before you merge it.</em></h1>
+            <h1>Catch breaking Helm chart upgrades <em>before they hit your cluster.</em></h1>
             <p class="hero-lede">
               <code>helm lint</code> and <code>helm template</code> only look at the new chart by itself. Stageproof renders what you run today alongside what you are about to merge, using your own values, and validates the diff against a local <code>kube-apiserver</code>. No cluster credentials, no account, and no LLM in the loop.
             </p>
@@ -396,7 +396,7 @@ jobs:
           </div>
           <div class="plain-col">
             <h3>Deliberately out of scope</h3>
-            <p>Stageproof focuses strictly on Kubernetes upgrade mechanics for Helm charts, Argo CD Applications, Flux HelmReleases, and rendered manifest diffs (<code>--before</code> / <code>--after</code>). It does not scan container image CVEs, lint Terraform providers, replace language package bots, or call external AI APIs.</p>
+            <p>Stageproof checks Helm chart upgrades: a chart on disk, the chart an Argo CD Application or Flux HelmRelease points at, or two rendered manifests (<code>--before</code> / <code>--after</code>). It does not scan container image CVEs, lint Terraform providers, replace language package bots, or call external AI APIs.</p>
           </div>
         </div>
         <div class="cta-row">
@@ -421,7 +421,7 @@ jobs:
             </svg>
             <span class="brand-word">stageproof</span>
           </a>
-          <p>Checks a Kubernetes upgrade before you merge it. Free and open source (Apache-2.0).</p>
+          <p>Catches breaking Helm chart upgrades before they hit your cluster. Free and open source (Apache-2.0).</p>
         </div>
         <div class="footer-cols">
           <div class="footer-col">

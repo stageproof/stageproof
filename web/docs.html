@@ -5,7 +5,7 @@
   <script>try{if(localStorage.getItem("stageproof-theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Documentation - Stageproof</title>
-  <meta name="description" content="Stageproof documentation: check a Helm chart upgrade before you merge it. Guides for chart directories, git branches, Argo CD Applications, Flux HelmReleases, Kargo Stages, pull requests, Kubernetes versions, and the live rehearsal." />
+  <meta name="description" content="Stageproof documentation: catch breaking Helm chart upgrades before they hit your cluster. Guides for chart directories, git branches, Argo CD Applications, Flux HelmReleases, Kargo Stages, pull requests, Kubernetes versions, and the live rehearsal." />
   <meta name="theme-color" content="#F7F4EC" />
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
   <link rel="preload" href="assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin />
@@ -84,7 +84,7 @@
             </svg>
             <span class="brand-word">stageproof</span>
           </a>
-          <p>Checks a Kubernetes upgrade before you merge it. Free and open source (Apache-2.0).</p>
+          <p>Catches breaking Helm chart upgrades before they hit your cluster. Free and open source (Apache-2.0).</p>
         </div>
         <div class="footer-cols">
           <div class="footer-col">
@@ -129,7 +129,7 @@
   <!-- ================================================================ START HERE -->
 
   <template data-topic="overview" data-group="Start here" data-title="What Stageproof does">
-<p class="docs-lede">Stageproof is a free, open-source (Apache-2.0) single-binary CLI that checks Kubernetes upgrades before you merge them: Helm charts, Argo CD Applications, Flux HelmReleases, and rendered YAML manifests. No account, no config file, no cluster access, and 0 AI calls.</p>
+<p class="docs-lede">Stageproof is a free, open-source (Apache-2.0) single-binary CLI that catches breaking Helm chart upgrades before they hit your cluster. It reads a chart on disk, the chart an Argo CD Application or Flux HelmRelease points at, or two rendered YAML manifests. No account, no config file, no cluster access, and 0 AI calls.</p>
 
 <h2>The problem</h2>
 <p>A chart upgrade can pass <code>helm lint</code> and <code>helm template</code> and still break a cluster. Those tools read the new chart on its own. They do not know which version you run today, which values you set, or which Kubernetes version your cluster runs. Four failures come from that gap:</p>
@@ -139,7 +139,7 @@
   <li><strong>The upgrade cannot be applied in place.</strong> Some fields cannot change on a running workload, for example the label selector of a Deployment or a Job pod template. A fresh install works. The upgrade of an existing release fails.</li>
   <li><strong>The new chart deletes something you still need.</strong> Helm removes an object it no longer renders. A PersistentVolumeClaim, a Namespace, or a templated custom resource definition takes data or other objects with it.</li>
 </ul>
-<p>Stageproof finds these in seconds with one command, before you merge.</p>
+<p>Stageproof finds these in seconds with one command, before the upgrade hits your cluster.</p>
 
 <h2>What it checks</h2>
 <div class="doc-table-wrap"><table class="doc-table">

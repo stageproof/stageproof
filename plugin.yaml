@@ -1,7 +1,7 @@
 name: stageproof
 version: 0.5.4
 usage: check a Helm chart upgrade
-description: Check a Helm chart upgrade before you merge it. The install hook downloads the released binary and checks checksums.txt.
+description: Catch breaking Helm chart upgrades before they hit your cluster. The install hook downloads the released binary and checks checksums.txt.
 ignoreFlags: false
 platformCommand:
   - command: ${HELM_PLUGIN_DIR}/bin/stageproof
