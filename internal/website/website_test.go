@@ -173,6 +173,39 @@ func TestFontsAreSelfHosted(t *testing.T) {
 	}
 }
 
+func TestReferenceComesBeforeGuides(t *testing.T) {
+	html := read(t, "docs.html")
+	ref := strings.Index(html, `data-group="Reference"`)
+	guides := strings.Index(html, `data-group="Guides"`)
+	if ref < 0 || guides < 0 || ref > guides {
+		t.Fatalf("Reference at %d, Guides at %d", ref, guides)
+	}
+	results := readTopic(t, html, "results")
+	for _, want := range []string{"--format text", "standard output", "Standard error", "schema_version"} {
+		if !strings.Contains(results, want) {
+			t.Errorf("results page does not mention %s", want)
+		}
+	}
+	if strings.Contains(html, "exit code <code>3</code>") || strings.Contains(html, "exit code 3") {
+		t.Fatal("docs still claim exit code 3")
+	}
+}
+
+func readTopic(t *testing.T, html, id string) string {
+	t.Helper()
+	needle := `data-topic="` + id + `"`
+	i := strings.Index(html, needle)
+	if i < 0 {
+		t.Fatalf("no topic %s", id)
+	}
+	rest := html[i:]
+	end := strings.Index(rest, "</template>")
+	if end < 0 {
+		t.Fatal("topic has no end")
+	}
+	return rest[:end]
+}
+
 func TestThemeKeyIsShared(t *testing.T) {
 	// stageproof.github.io/index/ reads the same key from the same origin.
 	if !strings.Contains(read(t, filepath.Join("assets", "app.js")), `"stageproof-theme"`) {
