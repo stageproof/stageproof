@@ -327,7 +327,34 @@ verdict  BLOCKED (exit 1)  · 10560ms · 0 AI calls</pre>
   </template>
 
   <template data-topic="results" data-group="Start here" data-title="Read the result">
-<p class="docs-lede">Every run prints a short report and ends with an exit code. This page explains each part of the report and what to do with each result.</p>
+<p class="docs-lede">Every run writes one report and ends with an exit code. With no <code>--format</code> flag, the format is <code>text</code> and that report goes to standard output. This page names the streams, the formats, and the JSON fields.</p>
+
+<h2>Output streams and the default format</h2>
+<p>The default is <code>--format text</code>. The report is written to standard output. Standard error is for a bad flag, a settings file that did not parse, a download or git error, and the <code>check-pr</code> line that names a path skipped by <code>exclude</code>. <code>--format json</code> and <code>--format sarif</code> write only that document to standard output, so <code>stageproof check ... --format json &gt; report.json</code> is valid JSON.</p>
+<p>Color is ANSI on the text report. <code>STAGEPROOF_COLOR=always</code> (also <code>1</code>, <code>true</code>, or <code>yes</code>) turns it on. <code>STAGEPROOF_COLOR=never</code> (also <code>0</code>, <code>false</code>, or <code>no</code>) turns it off. When that variable is unset, <code>NO_COLOR</code> turns color off. When neither is set, color is on if <code>CI=true</code> or <code>GITLAB_CI=true</code>, and otherwise only when standard output is a terminal.</p>
+<div class="doc-table-wrap"><table class="doc-table">
+  <thead><tr><th>Flag</th><th>Default</th><th>Where it is written</th></tr></thead>
+  <tbody>
+    <tr><td><code>--format text</code></td><td>yes, when <code>--format</code> is omitted</td><td>Standard output. The human report.</td></tr>
+    <tr><td><code>--format markdown</code></td><td>no</td><td>Standard output. The pull request comment body.</td></tr>
+    <tr><td><code>--format json</code></td><td>no</td><td>Standard output. <code>schema_version</code> is <code>1</code>. The shape is <a href="https://github.com/stageproof/stageproof/blob/main/docs/report.schema.json">docs/report.schema.json</a>.</td></tr>
+    <tr><td><code>--format sarif</code></td><td>no</td><td>Standard output. One SARIF 2.1.0 log. A blocker is <code>error</code>, a warning is <code>warning</code>, and info is <code>note</code>. <code>--out</code> stays JSON.</td></tr>
+    <tr><td><code>--out report.json</code></td><td>omitted</td><td>That file, in addition to whatever <code>--format</code> writes to standard output. The file is always JSON.</td></tr>
+    <tr><td><code>--comment-file comment.md</code></td><td>omitted</td><td>That file, in addition to whatever <code>--format</code> writes to standard output. The file is always Markdown.</td></tr>
+  </tbody>
+</table></div>
+<p>A finding location line names <code>resource:</code> when the finding has a resource. That string is what <code>ignores[].resource</code> matches. The file path on the same line is not part of the match.</p>
+<h2>JSON fields</h2>
+<p><code>stageproof check</code> writes one report object. <code>stageproof check-pr</code> writes one combined object when <code>--format json</code> or <code>--out</code> is set. Both use <code>schema_version</code> <code>1</code>. Fields are added and not renamed.</p>
+<div class="doc-table-wrap"><table class="doc-table">
+  <thead><tr><th>Object</th><th>Fields</th></tr></thead>
+  <tbody>
+    <tr><td>Report</td><td><code>schema_version</code>, <code>verdict</code>, <code>exit_code</code>, <code>adapter</code>, <code>target_k8s</code>, <code>next_k8s_eol</code>, <code>base_ref</code>, <code>head_ref</code>, <code>values_files</code>, <code>checked</code>, <code>head_git</code>, <code>cluster</code>, <code>duration_ms</code>, <code>timestamp</code>, <code>checks</code>, <code>findings</code>, <code>skipped</code>, <code>excluded_checks</code></td></tr>
+    <tr><td>Combined report</td><td><code>schema_version</code>, <code>verdict</code>, <code>exit_code</code>, <code>head_git</code>, <code>reports</code>, <code>excluded</code></td></tr>
+    <tr><td><code>findings[]</code></td><td><code>rule_id</code>, <code>severity</code> (<code>blocker</code>, <code>warning</code>, or <code>info</code>), <code>resource</code>, <code>file</code>, <code>message</code>, <code>detail</code>, <code>proof</code>, <code>verified</code>, <code>ignored</code>, <code>ignore_reason</code>, <code>ignore_expires</code></td></tr>
+    <tr><td><code>checks[]</code></td><td><code>name</code>, <code>status</code> (<code>pass</code>, <code>fail</code>, <code>warn</code>, or <code>skip</code>), <code>summary</code></td></tr>
+  </tbody>
+</table></div>
 
 <h2>The report</h2>
 <pre data-kind="out">
@@ -373,17 +400,8 @@ verdict  PASSED (exit 0)  · 1910ms · 0 AI calls</pre>
 <pre data-kind="cmd" data-label="Fail unless the result is PASSED or PROVEN">
 stageproof check --current-chart ./webapp-1.4.0 --new-chart ./webapp-1.5.0</pre>
 
-<h2>Other output formats</h2>
-<div class="doc-table-wrap"><table class="doc-table">
-  <thead><tr><th>Flag</th><th>What you get</th></tr></thead>
-  <tbody>
-    <tr><td><code>--format markdown</code></td><td>The report as Markdown on standard output.</td></tr>
-    <tr><td><code>--format json</code></td><td>The report as JSON on standard output. The first field is <code>schema_version</code>, and it is <code>1</code>. The shape is <code>docs/report.schema.json</code>.</td></tr>
-    <tr><td><code>--format sarif</code></td><td>One SARIF 2.1.0 log on standard output. A blocker is <code>error</code>, a warning is <code>warning</code>, and info is <code>note</code>. The message is the finding message. <code>--out</code> stays JSON.</td></tr>
-    <tr><td><code>--out report.json</code></td><td>The JSON report in a file, in addition to the normal output.</td></tr>
-    <tr><td><code>--comment-file comment.md</code></td><td>The Markdown report in a file, in addition to the normal output. Use it for a pull request comment.</td></tr>
-  </tbody>
-</table></div>
+<h2>Output formats and streams</h2>
+<p>The table under <a href="#results">Output streams and the default format</a> is the full list. <code>--format text</code> is the default. <code>--out</code> and <code>--comment-file</code> are extra files. They do not replace standard output.</p>
 <p><code>--format sarif</code> prints one log. <code>check-pr</code> puts every chart in that same log. This run exits 1. The command is the dropped-key fixture with <code>--api-server off</code>:</p>
 <pre data-kind="cmd">
 stageproof check \
@@ -508,6 +526,684 @@ stageproof check \
 <p>You can pass <code>-f</code> more than once when you deploy with several values files.</p>
   </template>
 
+  <!-- ================================================================ REFERENCE -->
+
+  <template data-topic="cli" data-group="Reference" data-title="Commands and flags">
+<p class="docs-lede">Every command and every flag in the source on main. The released binary is v0.5.4. <code>stageproof check</code> and <code>stageproof check-pr</code> exit <code>0</code>, <code>1</code>, or <code>2</code>. <code>explain</code> exits <code>2</code> for an unknown rule id. <code>comment</code> exits <code>0</code> when the comment is written and <code>2</code> when the file, token, or permission is missing. <code>--best-effort</code> makes HTTP 403 exit <code>0</code>.</p>
+
+<h2><code>stageproof check</code> flag defaults</h2>
+<p>These defaults are the flag values in <code>cmd/stageproof/main.go</code>. A settings file can replace <code>--current-k8s</code> and turn <code>--live</code> or <code>--server-side-apply</code> on. A flag that names a Kubernetes version wins over the file.</p>
+<div class="doc-table-wrap"><table class="doc-table">
+  <thead><tr><th>Flag</th><th>Default</th><th>Values</th></tr></thead>
+  <tbody>
+    <tr><td><code>--format</code></td><td><code>text</code></td><td><code>text</code>, <code>markdown</code>, <code>json</code>, <code>sarif</code>. Written to standard output.</td></tr>
+    <tr><td><code>--config</code></td><td>omitted</td><td>A settings file. Omitted means <code>.stageproof.yaml</code> in the working directory when that file exists. Set, and missing or invalid, exits <code>2</code>. <code>check-pr</code> does not take this flag.</td></tr>
+    <tr><td><code>--current-k8s</code></td><td><code>1.33</code></td><td>A Kubernetes minor, such as <code>1.35</code>. The file's <code>currentKubernetes</code> is used when you do not pass the flag to <code>check-pr</code>.</td></tr>
+    <tr><td><code>--next-k8s</code></td><td>empty</td><td>A Kubernetes minor. Empty skips that check.</td></tr>
+    <tr><td><code>--api-server</code></td><td><code>auto</code></td><td><code>auto</code>, <code>off</code>, or <code>require</code>.</td></tr>
+    <tr><td><code>--values-proof</code></td><td><code>default</code></td><td><code>default</code> or <code>full</code>.</td></tr>
+    <tr><td><code>--offline</code></td><td><code>false</code></td><td>Boolean. Skips container registry lookups. Does not change <code>--api-server</code>.</td></tr>
+    <tr><td><code>--server-side-apply</code></td><td><code>false</code></td><td>Boolean. <code>--apply-mode ssa</code> is the same switch.</td></tr>
+    <tr><td><code>--live</code></td><td><code>false</code></td><td>Boolean. <code>--rehearse</code> is the old name.</td></tr>
+    <tr><td><code>--require-rehearsal</code></td><td><code>false</code></td><td>Boolean. A file check that did not rehearse exits <code>2</code>.</td></tr>
+    <tr><td><code>--timeout</code></td><td><code>10m</code></td><td>A Go duration. Readiness wait for one live step.</td></tr>
+    <tr><td><code>--out</code></td><td>omitted</td><td>A file path. JSON, in addition to standard output.</td></tr>
+    <tr><td><code>--comment-file</code></td><td>omitted</td><td>A file path. Markdown, in addition to standard output.</td></tr>
+  </tbody>
+</table></div>
+<p>Environment variables read by the report and by <code>stageproof comment</code>: <code>STAGEPROOF_COLOR</code>, <code>NO_COLOR</code>, <code>CI</code>, <code>GITLAB_CI</code>, <code>GITHUB_TOKEN</code>, <code>STAGEPROOF_GITLAB_TOKEN</code>, <code>GITLAB_TOKEN</code>, <code>CI_JOB_TOKEN</code>.</p>
+
+<h2>Commands</h2>
+<div class="doc-table-wrap"><table class="doc-table">
+  <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td><code>stageproof check</code></td><td>Checks one chart, two versions from a Helm repository or an OCI registry, one Argo CD Application, one Flux HelmRelease, or two sets of rendered manifests.</td></tr>
+    <tr><td><code>stageproof check-pr</code></td><td>Finds the charts, Applications, and Flux HelmReleases that a branch changed, and checks each one.</td></tr>
+    <tr><td><code>stageproof init</code></td><td>Writes a starter configuration file.</td></tr>
+    <tr><td><code>stageproof explain &lt;rule-id&gt;</code></td><td>Prints the level, the meaning, and what to do for one rule. An unknown id exits 2. See <a href="#findings">Findings</a>.</td></tr>
+    <tr><td><code>stageproof fetch-apiserver</code></td><td>Downloads <code>kube-apiserver</code>, <code>etcd</code>, and <code>kubectl</code> for one Kubernetes minor into a directory.</td></tr>
+    <tr><td><code>stageproof facts export</code></td><td>Writes cluster facts as JSON. <code>get</code> and <code>list</code> only. See <a href="#cluster-facts">Read a cluster</a>.</td></tr>
+    <tr><td><code>stageproof comment</code></td><td>Posts the Markdown file from <code>--comment-file</code>, or updates the comment that already contains the marker.</td></tr>
+    <tr><td><code>stageproof mcp</code></td><td>Serves <code>check</code>, <code>check_pr</code>, and <code>explain</code> on stdin and stdout. Paths stay inside <code>--root</code>. It does not open a port.</td></tr>
+    <tr><td><code>stageproof version</code></td><td>Prints the version.</td></tr>
+    <tr><td><code>stageproof help</code></td><td>Prints the list of commands and flags.</td></tr>
+  </tbody>
+</table></div>
+
+<h2><code>stageproof check</code>: what to compare</h2>
+<p>Give <code>--new-chart</code>, <code>--repo</code>, <code>--argocd-file</code>, <code>--flux-file</code>, or both <code>--before</code> and <code>--after</code>. Without one of those the command ends with exit code <code>2</code>.</p>
+<div class="doc-table-wrap"><table class="doc-table">
+  <thead><tr><th>Flag</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>--new-chart &lt;dir&gt;</code></td><td>The chart you want to deploy.</td></tr>
+    <tr><td><code>--current-chart &lt;dir&gt;</code></td><td>The chart you run today. Leave it out to check the new chart on its own.</td></tr>
+    <tr><td><code>--repo &lt;url&gt;</code></td><td>An <code>http://</code> or <code>https://</code> Helm repository, or an <code>oci://</code> registry. Requires <code>--chart</code>, <code>--from</code>, and <code>--to</code>. Stageproof downloads both versions, checks the upgrade, and deletes the temporary directories. A failed download is exit 2. <code>--offline</code> does not skip the download.</td></tr>
+    <tr><td><code>--chart &lt;name&gt;</code></td><td>With <code>--repo</code>, the chart name in that repository. Without <code>--repo</code>, an older name for <code>--new-chart</code> (a directory).</td></tr>
+    <tr><td><code>--from &lt;version&gt;</code></td><td>With <code>--repo</code>, the version you run today. Without <code>--repo</code>, an older name for <code>--current-chart</code> (a directory).</td></tr>
+    <tr><td><code>--to &lt;version&gt;</code></td><td>With <code>--repo</code>, the version you want to deploy. Without <code>--repo</code>, an older name for <code>--new-chart</code> (a directory).</td></tr>
+    <tr><td><code>--current-git &lt;ref&gt;</code></td><td>Read the current chart, the current Application, or the current HelmRelease from this branch, tag, or commit.</td></tr>
+    <tr><td><code>--argocd-file &lt;file&gt;</code></td><td>An Argo CD Application file that names the chart you want to deploy.</td></tr>
+    <tr><td><code>--current-argocd-file &lt;file&gt;</code></td><td>An Argo CD Application file that names the chart you run today. Use it when the old file is not in Git.</td></tr>
+    <tr><td><code>--flux-file &lt;file&gt;</code></td><td>A Flux HelmRelease that names the chart you want to deploy. See <a href="#flux">Check a Flux HelmRelease</a>.</td></tr>
+    <tr><td><code>--current-flux-file &lt;file&gt;</code></td><td>A Flux HelmRelease that names the chart you run today. Use it when the old file is not in Git.</td></tr>
+    <tr><td><code>--before &lt;dir or file&gt;</code></td><td>Rendered manifests before the change. A <code>.yaml</code> or <code>.yml</code> file, or a directory of them. Use it with <code>--after</code>. See <a href="#manifests">Compare rendered manifests</a>.</td></tr>
+    <tr><td><code>--after &lt;dir or file&gt;</code></td><td>Rendered manifests after the change. Not combined with a chart, an Application, values files, <code>--set</code>, or <code>--live</code>.</td></tr>
+  </tbody>
+</table></div>
+
+<h2>A chart in a repository</h2>
+<p><code>--repo</code> downloads the two versions and removes them when the command exits. This run compared cert-manager v1.21.2 with v1.21.3. <code>--api-server off</code> uses the built-in table and does not download an API server. An OCI registry uses the same flags, for example <code>--repo oci://docker.io/envoyproxy --chart gateway-helm --from v1.9.4 --to v1.10.0</code>.</p>
+<pre data-kind="cmd" data-label="Check two chart versions">
+stageproof check --repo https://charts.jetstack.io --chart cert-manager --from v1.21.2 --to v1.21.3 --current-k8s 1.35 --api-server off</pre>
+<pre data-kind="out">
+!  NOT TESTED LIVE. This job did not rehearse the upgrade. The files were checked. The upgrade itself was not.
+stageproof  PASSED  exit 0
+compare  cert-manager@v1.21.2 -> cert-manager@v1.21.3
+k8s  1.35  ·  checked: files
+
+Restarts
+  INFO  The pod template of Deployment/stageproof-check/stageproof-rel-cert-manager changed at spec.template.metadata.labels.app.kubernetes.io/version. The pods will restart. A restart is normal for an upgrade.
+  INFO  The pod template of Deployment/stageproof-check/stageproof-rel-cert-manager-cainjector changed at spec.template.metadata.labels.app.kubernetes.io/version. The pods will restart. A restart is normal for an upgrade.
+  INFO  The pod template of Deployment/stageproof-check/stageproof-rel-cert-manager-webhook changed at spec.template.metadata.labels.app.kubernetes.io/version. The pods will restart. A restart is normal for an upgrade.
+
+  ✓ PASS  helm template            rendered 44 Kubernetes objects cleanly
+  ✓ PASS  values.yaml AST          no custom -f overlay passed (default chart values verified)
+  ! WARN  upgrade signals          2 named changes
+  ✓ PASS  image tags               5 new or changed image tags checked
+  ✓ PASS  impact                   Compared rendered objects. The API server did not run, so a default the server adds is not in this comparison.
+  ✓ PASS  k8s 1.35 compatibility   0 removed APIs or selector breaks on K8s 1.35
+
+  INFO  impact.restart
+         resource: Deployment/stageproof-check/stageproof-rel-cert-manager
+         The pod template of Deployment/stageproof-check/stageproof-rel-cert-manager changed at spec.template.metadata.labels.app.kubernetes.io/version. The pods will restart. A restart is normal for an upgrade.
+  INFO  impact.restart
+         resource: Deployment/stageproof-check/stageproof-rel-cert-manager-cainjector
+         The pod template of Deployment/stageproof-check/stageproof-rel-cert-manager-cainjector changed at spec.template.metadata.labels.app.kubernetes.io/version. The pods will restart. A restart is normal for an upgrade.
+  INFO  impact.restart
+         resource: Deployment/stageproof-check/stageproof-rel-cert-manager-webhook
+         The pod template of Deployment/stageproof-check/stageproof-rel-cert-manager-webhook changed at spec.template.metadata.labels.app.kubernetes.io/version. The pods will restart. A restart is normal for an upgrade.
+  WARN  helm.release.app_version_changed
+         appVersion moves from v1.21.2 to v1.21.3. The image that the chart runs may change with it.
+         This is the chart's declared application version. It is not a test that the registry tag exists.
+  WARN  helm.image.changed
+         5 container images changed. Deployment/stageproof-check/stageproof-rel-cert-manager-cainjector.template.spec.containers[0] cert-manager-cainjector container moves from quay.io/jetstack/cert-manager-cainjector:v1.21.2 to quay.io/jetstack/cert-manager-cainjector:v1.21.3. Deployment/stageproof-check/stageproof-rel-cert-manager-webhook.template.spec.containers[0] cert-manager-webhook container moves from quay.io/jetstack/cert-manager-webhook:v1.21.2 to quay.io/jetstack/cert-manager-webhook:v1.21.3. Deployment/stageproof-check/stageproof-rel-cert-manager.template.spec.containers[0] acme-http01-solver-image argument moves from quay.io/jetstack/cert-manager-acmesolver:v1.21.2 to quay.io/jetstack/cert-manager-acmesolver:v1.21.3. Deployment/stageproof-check/stageproof-rel-cert-manager.template.spec.containers[0] cert-manager-controller container moves from quay.io/jetstack/cert-manager-controller:v1.21.2 to quay.io/jetstack/cert-manager-controller:v1.21.3. Job/stageproof-check/stageproof-rel-cert-manager-startupapicheck.template.spec.containers[0] cert-manager-startupapicheck container moves from quay.io/jetstack/cert-manager-startupapicheck:v1.21.2 to quay.io/jetstack/cert-manager-startupapicheck:v1.21.3.
+         The render names a different image, including images on custom resources and images passed as container arguments. Whether that tag exists is a separate check.
+
+verdict  PASSED (exit 0)  · 4165ms · 0 AI calls</pre>
+
+<h2><code>stageproof check</code>: values</h2>
+<div class="doc-table-wrap"><table class="doc-table">
+  <thead><tr><th>Flag</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>-f &lt;file&gt;</code>, <code>--values &lt;file&gt;</code></td><td>A values file you deploy with. Repeat it for several files.</td></tr>
+    <tr><td><code>--base-values &lt;file&gt;</code></td><td>A values file for the current chart, when it differs from the one for the new chart. By default both charts use the <code>-f</code> files.</td></tr>
+    <tr><td><code>--set &lt;key=value&gt;</code></td><td>A single value, the same as in Helm. Repeat it for several values.</td></tr>
+    <tr><td><code>--values-proof default|full</code></td><td><code>default</code> render-tests a key the template reader cannot decide. <code>full</code> render-tests every key.</td></tr>
+    <tr><td><code>--offline</code></td><td>Do not ask a registry whether a new or changed image tag exists. Chart deprecation is still reported. This does not change <code>--api-server</code>.</td></tr>
+    <tr><td><code>--helm-compare &lt;path&gt;</code></td><td>Also render with this helm binary. A parsed difference is a warning. A binary that cannot render the chart blocks. See <a href="#helm4">Moving to Helm 4</a>.</td></tr>
+  </tbody>
+</table></div>
+
+<h2><code>stageproof check</code>: Kubernetes</h2>
+<div class="doc-table-wrap"><table class="doc-table">
+  <thead><tr><th>Flag</th><th>Default</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>--current-k8s &lt;version&gt;</code></td><td>The flag, else <code>--cluster-facts</code>, else <code>currentKubernetes</code>, else <code>1.33</code></td><td>The Kubernetes version your cluster runs. See <a href="#cluster-version">Check against your Kubernetes version</a>.</td></tr>
+    <tr><td><code>--cluster-facts &lt;file&gt;</code></td><td>Not set</td><td>JSON from <code>stageproof facts export</code>. Sets the version when the flag above is absent, preloads those custom resource definitions, and passes stored versions and node architectures into the check.</td></tr>
+    <tr><td><code>--next-k8s &lt;version&gt;</code></td><td>Not set</td><td>The Kubernetes version you plan to upgrade the cluster to. See <a href="#cluster-upgrade">Prepare for a Kubernetes cluster upgrade</a>.</td></tr>
+    <tr><td><code>--api-server auto|off|require</code></td><td><code>auto</code></td><td>Ask a local API server of <code>--current-k8s</code> whether the upgrade is accepted. <code>auto</code> uses the built-in table when the binaries cannot be downloaded, and the report says so. <code>require</code> is <code>NOT CHECKED</code> in that case. <code>off</code> uses only the table.</td></tr>
+    <tr><td><code>--api-server-dir &lt;dir&gt;</code></td><td>The user cache</td><td>A directory that already contains <code>kube-apiserver</code>, <code>etcd</code>, and <code>kubectl</code>. Nothing is downloaded. Fill it with <code>stageproof fetch-apiserver --k8s 1.35 --out &lt;dir&gt;</code>.</td></tr>
+    <tr><td><code>--server-side-apply</code></td><td>Off</td><td>You deploy with server-side apply. Turns off the <a href="#large-crds">large CRD warning</a>. An unknown field is then <code>BLOCKED</code>. With client-side Helm 3 it is a warning, because that upgrade drops the field and succeeds.</td></tr>
+  </tbody>
+</table></div>
+
+<h2><code>stageproof check</code>: live rehearsal</h2>
+<div class="doc-table-wrap"><table class="doc-table">
+  <thead><tr><th>Flag</th><th>Default</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>--live</code></td><td>Off</td><td>Rehearse the upgrade in a temporary cluster. See <a href="#live">Rehearse the upgrade in a temporary cluster</a>.</td></tr>
+    <tr><td><code>--timeout &lt;duration&gt;</code></td><td><code>10m</code></td><td>How long to wait for pods at each step.</td></tr>
+    <tr><td><code>--crd-file &lt;file or URL&gt;</code></td><td>None</td><td>A CRD to install before the rehearsal. Repeat it for several.</td></tr>
+    <tr><td><code>--helm-test</code></td><td>Off</td><td>Run the chart's <code>helm test</code> hooks after the upgrade.</td></tr>
+    <tr><td><code>--keep-cluster</code></td><td>Off</td><td>Do not delete the cluster at the end.</td></tr>
+    <tr><td><code>--cluster-name &lt;name&gt;</code></td><td><code>stageproof-</code> plus the process id</td><td>The name of the temporary cluster. It is the first line of the verdict.</td></tr>
+  </tbody>
+</table></div>
+
+<h2><code>stageproof check</code>: output</h2>
+<div class="doc-table-wrap"><table class="doc-table">
+  <thead><tr><th>Flag</th><th>Default</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>--format &lt;name&gt;</code></td><td><code>text</code></td><td>What is printed: <code>text</code>, <code>markdown</code>, <code>json</code>, or <code>sarif</code>.</td></tr>
+    <tr><td><code>--out &lt;file&gt;</code></td><td>None</td><td>Also write the JSON report to this file.</td></tr>
+    <tr><td><code>--comment-file &lt;file&gt;</code></td><td>None</td><td>Also write the Markdown report to this file.</td></tr>
+  </tbody>
+</table></div>
+
+<h2><code>stageproof check-pr</code></h2>
+<div class="doc-table-wrap"><table class="doc-table">
+  <thead><tr><th>Flag</th><th>Default</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>--current-git &lt;ref&gt;</code></td><td><code>origin/main</code></td><td>The branch or commit the pull request will merge into.</td></tr>
+    <tr><td><code>--new-git &lt;ref&gt;</code></td><td><code>HEAD</code></td><td>The end of the pull request branch. It is used to list the changed files. The chart files are read from your working directory.</td></tr>
+    <tr><td><code>--current-k8s</code>, <code>--next-k8s</code>, <code>--api-server</code>, <code>--api-server-dir</code>, <code>--values-proof</code>, <code>--offline</code>, <code>--cluster-facts</code>, <code>--helm-compare</code>, <code>--server-side-apply</code>, <code>--live</code>, <code>--require-rehearsal</code></td><td></td><td>The same as for <code>stageproof check</code>. They apply to every chart, Application, and HelmRelease that is checked.</td></tr>
+    <tr><td><code>--format</code></td><td><code>text</code></td><td>The same as for <code>stageproof check</code>.</td></tr>
+    <tr><td><code>--comment-file &lt;file&gt;</code></td><td>None</td><td>One Markdown file for the whole pull request. With several checks it starts with a summary table.</td></tr>
+    <tr><td><code>--out &lt;file&gt;</code></td><td>None</td><td>One JSON file with <code>verdict</code>, <code>exit_code</code>, and a <code>reports</code> list that holds every report.</td></tr>
+    <tr><td><code>--cluster-name</code>, <code>--timeout</code></td><td>Same as <code>check</code></td><td>Passed through when this command also runs <code>--live</code>.</td></tr>
+  </tbody>
+</table></div>
+<p>Which values files a chart is checked with comes from the <a href="#config">configuration file</a>. See <a href="#values-files">Check each values file of a chart</a>.</p>
+
+<h2><code>stageproof init</code></h2>
+<div class="doc-table-wrap"><table class="doc-table">
+  <thead><tr><th>Flag</th><th>Default</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>--dir &lt;dir&gt;</code></td><td><code>.</code></td><td>The directory to scan for charts.</td></tr>
+    <tr><td><code>--out &lt;file&gt;</code></td><td><code>.stageproof.yaml</code></td><td>The file to write.</td></tr>
+  </tbody>
+</table></div>
+<p>See <a href="#config">Configuration file</a> for what the file contains.</p>
+
+<h2><code>stageproof comment</code></h2>
+<p>Reads the Markdown file written by <code>--comment-file</code> and posts it on the pull request or merge request. A later run updates the comment that contains the marker. The default marker is <code>&lt;!-- stageproof-comment --&gt;</code>. The command exits 0 when the comment is written. It exits 2 when the file, the token, or the permission is missing. That exit code is not an upgrade verdict. Keep the exit code from <code>check</code> or <code>check-pr</code> and run this command after it. <code>--best-effort</code> exits 0 on HTTP 403.</p>
+<div class="doc-table-wrap"><table class="doc-table">
+  <thead><tr><th>Flag</th><th>Default</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>--file &lt;file&gt;</code></td><td>Required</td><td>The Markdown file from <code>--comment-file</code>.</td></tr>
+    <tr><td><code>--provider auto|github|gitlab</code></td><td><code>auto</code></td><td><code>auto</code> uses GitHub when <code>GITHUB_ACTIONS</code> is <code>true</code>, and GitLab when <code>GITLAB_CI</code> is <code>true</code>.</td></tr>
+    <tr><td><code>--pr &lt;number&gt;</code></td><td>The Actions event</td><td>GitHub pull request number. Otherwise <code>GITHUB_EVENT_PATH</code> or <code>refs/pull/&lt;number&gt;/merge</code> in <code>GITHUB_REF</code>.</td></tr>
+    <tr><td><code>--mr &lt;iid&gt;</code></td><td><code>CI_MERGE_REQUEST_IID</code></td><td>GitLab merge request iid.</td></tr>
+    <tr><td><code>--repo &lt;owner/name&gt;</code></td><td><code>GITHUB_REPOSITORY</code> or <code>CI_PROJECT_ID</code></td><td>GitHub <code>owner/name</code>, or a GitLab project id or <code>group/project</code> path.</td></tr>
+    <tr><td><code>--marker &lt;text&gt;</code></td><td><code>&lt;!-- stageproof-comment --&gt;</code></td><td>The text that identifies the comment this command updates. One line, at most 200 characters.</td></tr>
+    <tr><td><code>--best-effort</code></td><td>Off</td><td>Exit 0 when the server returns HTTP 403. The default exit is 2, and the message names the missing permission.</td></tr>
+  </tbody>
+</table></div>
+<p>GitHub calls <code>api.github.com</code>, or the host in <code>GITHUB_API_URL</code>. The token is <code>GITHUB_TOKEN</code>. GitLab calls the host in <code>CI_API_V4_URL</code>, or <code>https://gitlab.com/api/v4</code>. The token is <code>STAGEPROOF_GITLAB_TOKEN</code>, then <code>GITLAB_TOKEN</code>, then <code>CI_JOB_TOKEN</code>. A job token is sent as <code>JOB-TOKEN</code>. The others are sent as <code>PRIVATE-TOKEN</code>. The token is not printed. The command does not follow a redirect to another host.</p>
+
+<h2><code>stageproof mcp</code></h2>
+<p>Speaks the Model Context Protocol on stdin and stdout. Logs go to stderr. The process does not open a port.</p>
+<p>The tools are <code>check</code>, <code>check_pr</code>, and <code>explain</code>. <code>check</code> returns the same JSON report as <code>--format json</code>. <code>check_pr</code> returns the combined JSON that <code>check-pr --format json</code> writes. <code>explain</code> returns the rule id, level, title, meaning, and fix. Every path is relative to <code>--root</code>. An absolute path, a path that leaves that directory, or a symlink that points outside it is rejected. <code>live</code>, <code>out</code>, and <code>comment_file</code> are rejected. <code>api_server</code> defaults to <code>off</code>, so a tool call does not download an API server unless the caller sets <code>auto</code> or <code>require</code>. A check uses the same chart, registry, and API server hosts as <code>stageproof check</code>.</p>
+<div class="doc-table-wrap"><table class="doc-table">
+  <thead><tr><th>Flag</th><th>Default</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>--root &lt;dir&gt;</code></td><td><code>.</code></td><td>The only directory the tools may read. A missing directory exits 2.</td></tr>
+  </tbody>
+</table></div>
+<p>The process exits 0 when the client closes stdin. It exits 2 when <code>--root</code> cannot be read.</p>
+
+<h2>Environment variables</h2>
+<div class="doc-table-wrap"><table class="doc-table">
+  <thead><tr><th>Variable</th><th>Effect</th></tr></thead>
+  <tbody>
+    <tr><td><code>STAGEPROOF_COLOR</code></td><td><code>always</code> turns colored output on. <code>never</code> turns it off.</td></tr>
+    <tr><td><code>NO_COLOR</code></td><td>Any value turns colored output off.</td></tr>
+    <tr><td><code>GITHUB_TOKEN</code></td><td>Token for <code>stageproof comment</code> on GitHub. Sent only to <code>api.github.com</code> or <code>GITHUB_API_URL</code>.</td></tr>
+    <tr><td><code>GITHUB_API_URL</code></td><td>GitHub Enterprise API. The default host is <code>https://api.github.com</code>.</td></tr>
+    <tr><td><code>STAGEPROOF_GITLAB_TOKEN</code>, <code>GITLAB_TOKEN</code>, <code>CI_JOB_TOKEN</code></td><td>Token for <code>stageproof comment</code> on GitLab, in that order. Sent only to the host in <code>CI_API_V4_URL</code>, or to <code>https://gitlab.com/api/v4</code> when that variable is empty.</td></tr>
+  </tbody>
+</table></div>
+<p>Without these variables, output is colored in a terminal and when <code>CI</code> or <code>GITLAB_CI</code> is <code>true</code>.</p>
+
+<h2>Exit codes</h2>
+<div class="doc-table-wrap"><table class="doc-table">
+  <thead><tr><th>Exit code</th><th>Result</th></tr></thead>
+  <tbody>
+    <tr><td><code>0</code></td><td><code>PROVEN</code> or <code>PASSED</code></td></tr>
+    <tr><td><code>1</code></td><td><code>BLOCKED</code></td></tr>
+    <tr><td><code>2</code></td><td><code>NOT CHECKED</code>. Also used when the command line is wrong or a chart cannot be downloaded.</td></tr>
+  </tbody>
+</table></div>
+
+<h2>Older flag names</h2>
+<p>These names from earlier versions still work when <code>--repo</code> is not set. With <code>--repo</code>, <code>--chart</code> is the chart name and <code>--from</code> and <code>--to</code> are versions.</p>
+<div class="doc-table-wrap"><table class="doc-table">
+  <thead><tr><th>Current name</th><th>Older names</th></tr></thead>
+  <tbody>
+    <tr><td><code>--new-chart</code></td><td><code>--to</code>, <code>--chart</code>. Directories, unless <code>--repo</code> is set.</td></tr>
+    <tr><td><code>--current-chart</code></td><td><code>--from</code>, <code>--base-chart</code>. <code>--from</code> is a version when <code>--repo</code> is set.</td></tr>
+    <tr><td><code>--current-git</code></td><td><code>--from-git</code>, <code>--git-base</code></td></tr>
+    <tr><td><code>--base-values</code></td><td><code>--from-values</code></td></tr>
+    <tr><td><code>--current-k8s</code></td><td><code>--current-kubernetes</code>, <code>--target-k8s</code>, <code>--k8s-version</code></td></tr>
+    <tr><td><code>--next-k8s</code></td><td><code>--next-kubernetes</code>, <code>--k8s-next</code></td></tr>
+    <tr><td><code>--server-side-apply</code></td><td><code>--apply-mode ssa</code></td></tr>
+    <tr><td><code>--live</code></td><td><code>--rehearse</code></td></tr>
+    <tr><td><code>--require-rehearsal</code></td><td>none</td></tr>
+    <tr><td><code>--crd-file</code></td><td><code>--crd-bundle</code></td></tr>
+    <tr><td><code>check-pr</code></td><td><code>check-mr</code></td></tr>
+  </tbody>
+</table></div>
+  </template>
+
+  <template data-topic="config" data-group="Reference" data-title="Configuration file">
+<p class="docs-lede">Settings that should apply to every check can go in a file named <code>.stageproof.yaml</code>. The file is optional.</p>
+
+<h2>Where the file goes</h2>
+<p><code>stageproof check</code> reads <code>.stageproof.yaml</code> from the directory in which you run the command. In a repository, put it in the top directory and run Stageproof from there. <code>stageproof check-pr</code> reads that file from <code>--current-git</code>, the branch the pull request merges into. It does not read the copy in the pull request. If the pull request changes the file, the report includes <code>config.changed_in_pr</code>. An ignore added only on the branch does not hide a finding.</p>
+
+<h2>The settings</h2>
+<pre data-kind="file" data-label=".stageproof.yaml">
+currentKubernetes: "1.35"
+nextKubernetes: "1.36"
+serverSideApply: true
+liveTest: false
+crdFiles:
+  - https://github.com/cert-manager/cert-manager/releases/download/v1.16.2/cert-manager.crds.yaml
+charts:
+  - name: webapp
+    path: charts/webapp
+    valuesFiles:
+      - charts/webapp/values-prod.yaml
+      - charts/webapp/values.yaml</pre>
+<div class="doc-table-wrap"><table class="doc-table">
+  <thead><tr><th>Setting</th><th>Meaning</th><th>How file and flag combine</th></tr></thead>
+  <tbody>
+    <tr><td><code>currentKubernetes</code></td><td>The Kubernetes version your cluster runs. Same as <code>--current-k8s</code>.</td><td>The file is used when the flag is not given.</td></tr>
+    <tr><td><code>nextKubernetes</code></td><td>The Kubernetes version you plan to upgrade the cluster to. Same as <code>--next-k8s</code>.</td><td>The file is used when the flag is not given.</td></tr>
+    <tr><td><code>serverSideApply</code></td><td>You deploy with server-side apply. Same as <code>--server-side-apply</code>.</td><td><code>true</code> in the file turns it on. A flag cannot turn it off.</td></tr>
+    <tr><td><code>liveTest</code></td><td>Rehearse every check in a temporary cluster. Same as <code>--live</code>.</td><td><code>true</code> in the file turns it on. A flag cannot turn it off.</td></tr>
+    <tr><td><code>requireRehearsal</code></td><td>A check that was not rehearsed is <code>NOT CHECKED</code> (exit 2) instead of <code>PASSED</code>. Same as <code>--require-rehearsal</code>.</td><td><code>true</code> in the file turns it on. Passing the flag does the same.</td></tr>
+    <tr><td><code>crdFiles</code></td><td>CRDs to install before a live rehearsal. Same as <code>--crd-file</code>.</td><td>The file is used when the flag is not given.</td></tr>
+    <tr><td><code>charts</code></td><td>The values files of each chart. Used by <code>stageproof check-pr</code>. See <a href="#values-files">Check each values file of a chart</a>.</td><td>There is no flag for it. <code>check-pr</code> uses the list on the base ref.</td></tr>
+    <tr><td><code>ignores</code></td><td>A finding that stays in the report and does not make the result <code>BLOCKED</code>. Each entry needs <code>rule</code>, <code>reason</code>, and <code>expires</code> (<code>YYYY-MM-DD</code>, and that date still matches). <code>resource</code> is a glob and matches the <code>resource:</code> line in the text report, not the file name. <code>*</code> matches every resource. <code>chart</code> is an optional glob of the chart name or repo-relative path. Empty matches every chart. The rule is the exact id, not a prefix.</td><td>There is no flag for it. <code>check-pr</code> uses the entries on the base ref. <code>stageproof check</code> reads them from <code>--config</code> or from <code>.stageproof.yaml</code>.</td></tr>
+    <tr><td><code>policy</code></td><td>A rule id or a prefix, mapped to <code>block</code>, <code>warn</code>, or <code>info</code>. The longest match wins. <code>impact.delete</code> matches <code>impact.delete.pvc</code>. A <code>policy</code> map on one <code>charts</code> entry overrides this map for that chart when the prefix is the same length or longer.</td><td>There is no flag for it. <code>check-pr</code> uses the map on the base ref.</td></tr>
+    <tr><td><code>exclude</code></td><td>Path globs <code>check-pr</code> skips. <code>*</code> stays inside one path segment. <code>**</code> crosses segments. A skipped path is printed on stderr and listed in the JSON <code>excluded</code> field.</td><td>There is no flag for it. <code>check-pr</code> uses the list on the base ref.</td></tr>
+    <tr><td><code>smoke</code></td><td>Commands that run in the temporary cluster after the upgrade and before the rollback. Each entry needs <code>name</code> and <code>run</code>. <code>timeout</code> is a Go duration greater than zero. The default is <code>2m</code>.</td><td>There is no flag for it. The commands run only with <code>--live</code>. <code>check-pr</code> uses the list on the base ref.</td></tr>
+  </tbody>
+</table></div>
+<p>Every setting is optional. Leave out the ones you do not need. <code>stageproof check</code> reads <code>.stageproof.yaml</code> from the working directory, or the file you pass with <code>--config</code>. <code>check-pr</code> reads the file from the base ref only.</p>
+<h2>Field types</h2>
+<div class="doc-table-wrap"><table class="doc-table">
+  <thead><tr><th>Key</th><th>Type</th><th>Default</th></tr></thead>
+  <tbody>
+    <tr><td><code>currentKubernetes</code></td><td>string</td><td><code>1.33</code> when the file omits it and the old names are empty</td></tr>
+    <tr><td><code>nextKubernetes</code></td><td>string</td><td>empty</td></tr>
+    <tr><td><code>serverSideApply</code></td><td>bool</td><td><code>false</code></td></tr>
+    <tr><td><code>liveTest</code></td><td>bool</td><td><code>false</code></td></tr>
+    <tr><td><code>requireRehearsal</code></td><td>bool</td><td><code>false</code></td></tr>
+    <tr><td><code>crdFiles</code></td><td>list of strings</td><td>empty</td></tr>
+    <tr><td><code>charts</code></td><td>list of objects with <code>name</code>, <code>path</code>, <code>valuesFiles</code>, and optional <code>policy</code></td><td>empty</td></tr>
+    <tr><td><code>charts[].policy</code></td><td>map of rule id or prefix to <code>block</code>, <code>warn</code>, or <code>info</code></td><td>empty. A bad value is a parse error and exit <code>2</code>.</td></tr>
+    <tr><td><code>applications</code></td><td>list of objects with <code>name</code>, <code>repoURL</code>, <code>chart</code>, <code>versionFrom</code>, <code>valuesFrom</code></td><td>empty</td></tr>
+    <tr><td><code>templatePlaceholders</code></td><td>map of string to string</td><td>empty</td></tr>
+    <tr><td><code>ignores</code></td><td>list of objects. <code>rule</code>, <code>reason</code>, and <code>expires</code> are required. <code>resource</code> and <code>chart</code> are optional globs.</td><td>empty</td></tr>
+    <tr><td><code>policy</code></td><td>map of rule id or prefix to <code>block</code>, <code>warn</code>, or <code>info</code></td><td>empty. The longest prefix wins. A chart <code>policy</code> wins at the same length.</td></tr>
+    <tr><td><code>exclude</code></td><td>list of path globs. <code>*</code> stays in one segment. <code>**</code> crosses segments.</td><td>empty. <code>check-pr</code> only.</td></tr>
+    <tr><td><code>smoke</code></td><td>list of objects with <code>name</code>, <code>run</code>, and optional <code>timeout</code></td><td>empty. Timeout default <code>2m</code>.</td></tr>
+  </tbody>
+</table></div>
+<p>Two JSON files sit next to this settings file. <a href="https://github.com/stageproof/stageproof/blob/main/docs/report.schema.json">docs/report.schema.json</a> is the report <code>--format json</code> writes. <code>stageproof facts export</code> writes the cluster facts file that <code>--cluster-facts</code> reads. A Renovate preset is a separate <code>renovate.json</code>. It is not read by <code>stageproof check</code>.</p>
+<pre data-kind="file" data-label="ignores for one chart">
+ignores:
+  - rule: helm.values.silently_dropped
+    resource: config.logLevel
+    chart: charts/a
+    reason: "The chart renamed this key."
+    expires: "2099-01-01"
+  - rule: impact.delete.pvc
+    resource: "PersistentVolumeClaim/default/data"
+    reason: "This volume is replaced on purpose."
+    expires: "2099-01-01"
+policy:
+  impact.delete: warn
+  impact.restart: info
+charts:
+  - name: a
+    path: charts/a
+    policy:
+      helm.values.silently_dropped: block
+exclude:
+  - experimental/**
+  - apps/legacy-appset.yaml</pre>
+<h2>Run a command in the temporary cluster</h2>
+<p><code>smoke</code> runs only with <code>--live</code>. <code>check-pr</code> uses the list on the base ref. This file makes the rehearsal fail on purpose. The same charts as the passing run above were checked with <code>--cluster-name sp-docs-smoke-fail</code>.</p>
+<pre data-kind="file" data-label=".stageproof.yaml">
+currentKubernetes: "1.33"
+smoke:
+  - name: boom
+    run: echo "smoke boom" &amp;&amp; exit 1
+    timeout: 30s</pre>
+<pre data-kind="cmd">
+stageproof check --api-server off --current-chart ./webapp-1.0.0 --new-chart ./webapp-1.1.0 --live --cluster-name sp-docs-smoke-fail --timeout 90s</pre>
+<pre data-kind="out">
+!  kind cluster sp-docs-smoke-fail
+stageproof  BLOCKED  exit 1
+compare  ./webapp-1.0.0 -> ./webapp-1.1.0
+k8s  1.33  ·  checked: files, live cluster
+
+  ✓ PASS  helm template            rendered 1 Kubernetes object cleanly
+  ✓ PASS  values.yaml AST          no custom -f overlay passed (default chart values verified)
+  ✓ PASS  image tags               no new or changed image
+  ✓ PASS  impact                   Compared rendered objects. The API server did not run, so a default the server adds is not in this comparison.
+  ✓ PASS  k8s 1.33 compatibility   0 removed APIs or selector breaks on K8s 1.33
+  ✓ PASS  kind cluster boot        isolated cluster `sp-docs-smoke-fail` ready on Kubernetes v1.33.12
+  ✓ PASS  baseline install         baseline revision 1 healthy in 4.2s
+  ✓ PASS  in-place helm upgrade    empty cluster upgraded in 200ms, 0 restarts. No existing data was in this cluster.
+  ✕ FAIL  smoke: boom              smoke boom
+  ✓ PASS  rollback rehearsal       reverted cleanly to revision 1 in 100ms after a failed smoke test
+
+  ERROR  live.smoke_failed
+         sp-trial-553199/sp-rel
+         Smoke test `boom` failed.
+         smoke boom
+
+verdict  BLOCKED (exit 1)  · 34149ms · 0 AI calls</pre>
+<h2>Ignore a finding</h2>
+<p>An ignore keeps the finding on the page and stops it from making the result <code>BLOCKED</code>. This file ignores the dropped key in the dropped-key fixture. The command exits 0. The finding is still printed.</p>
+<pre data-kind="file" data-label=".stageproof.yaml">
+ignores:
+  - rule: helm.values.silently_dropped
+    resource: "*"
+    reason: "The chart renamed this key."
+    expires: "2099-01-01"</pre>
+<pre data-kind="cmd">
+stageproof check \
+  --current-chart testdata/dropped/base \
+  --new-chart testdata/dropped/head \
+  -f testdata/dropped/values.yaml \
+  --current-k8s 1.33 \
+  --api-server off</pre>
+<pre data-kind="out">
+!  NOT TESTED LIVE. This job did not rehearse the upgrade. The files were checked. The upgrade itself was not.
+stageproof  PASSED  exit 0
+compare  testdata/dropped/base -> testdata/dropped/head
+values  testdata/dropped/values.yaml
+k8s  1.33  ·  checked: files
+
+Values
+  ERROR  Values key `message` was consumed in baseline chart but is silently ignored in upgraded chart. Ignored until 2099-01-01: The chart renamed this key.
+
+Restarts
+  INFO  The pod template of Deployment/default/demo changed at spec.template.spec.containers[name=app].args[0]. The pods will restart. A restart is normal for an upgrade.
+
+  ✓ PASS  helm template            rendered 1 Kubernetes object cleanly
+  ✕ FAIL  values.yaml AST          2 keys: 1 proven by rendering, 1 read in templates
+  ✓ PASS  image tags               no new or changed image
+  ✓ PASS  impact                   Compared rendered objects. The API server did not run, so a default the server adds is not in this comparison.
+  ✓ PASS  k8s 1.33 compatibility   0 removed APIs or selector breaks on K8s 1.33
+
+  ERROR  helm.values.silently_dropped
+         testdata/dropped/values.yaml  resource: message
+         Values key `message` was consumed in baseline chart but is silently ignored in upgraded chart.
+         ignored until 2099-01-01: The chart renamed this key.
+  INFO  impact.restart
+         resource: Deployment/default/demo
+         The pod template of Deployment/default/demo changed at spec.template.spec.containers[name=app].args[0]. The pods will restart. A restart is normal for an upgrade.
+
+verdict  PASSED (exit 0)  · 232ms · 0 AI calls
+</pre>
+
+
+<h2>Create a starter file</h2>
+<p>Run this in the top directory of the repository.</p>
+<pre data-kind="cmd">
+stageproof init</pre>
+<pre data-kind="out">
+Wrote .stageproof.yaml (discovered 2 Helm charts, currentKubernetes=1.33, nextKubernetes=1.34)</pre>
+<p>The command finds every chart in the repository and the values files next to it, and writes them to <code>.stageproof.yaml</code>:</p>
+<pre data-kind="file" data-label=".stageproof.yaml written by stageproof init">
+# Written by `stageproof init`. Settings for `stageproof check` and `stageproof check-pr`.
+currentKubernetes: "1.33"
+nextKubernetes: "1.34"
+liveTest: false
+charts:
+    - name: billing
+      path: charts/billing
+      valuesFiles:
+        - charts/billing/values.yaml
+    - name: webapp
+      path: charts/webapp
+      valuesFiles:
+        - charts/webapp/values-prod.yaml
+        - charts/webapp/values.yaml</pre>
+<p>The two Kubernetes versions are placeholders. Change <code>currentKubernetes</code> to the version your cluster runs, and <code>nextKubernetes</code> to the version you plan to move to, or delete that line.</p>
+<p>Subcharts inside a chart's own <code>charts</code> directory are not listed. They are checked as part of their parent chart.</p>
+<p>A chart whose version lives in another file, rather than in an Application manifest, is listed under <code>applications</code>. <code>versionFrom.regex</code> must capture the version. <code>templatePlaceholders</code> replaces <code>${...}</code> tokens. A token left in the chart repository, name, or version makes the result <code>NOT CHECKED</code> and names the token. A token left anywhere else is replaced with <code>stageproof-placeholder</code>, and the report says a placeholder was used.</p>
+  </template>
+
+  <template data-topic="findings" data-group="Reference" data-title="Findings">
+<p class="docs-lede">Every rule that can appear in a report, what it means, and what to do about it. An <code>ERROR</code> makes the result <code>BLOCKED</code>. A <code>WARN</code> does not change the result. <code>stageproof explain</code> prints the same text for one rule.</p>
+<pre data-kind="cmd">
+stageproof explain helm.values.silently_dropped</pre>
+<pre data-kind="out">
+helm.values.silently_dropped
+A values key no longer has an effect
+ERROR
+
+A key in your values file was used by the current chart and has no effect in the new chart. proof is render when two renders showed that, and templates when the reader decided. When you check a chart on its own, it means the chart does not use the key at all. The message does not print your value.
+
+What to do
+Rename the key to what the new chart uses, or remove it.</pre>
+<p>An id that is not a rule exits 2 and prints <code>error: no rule "not.a.rule"</code>.</p>
+
+<h2>Values</h2>
+<!-- rules:values -->
+<div class="doc-table-wrap"><table class="doc-table">
+  <thead><tr><th>Rule</th><th>Level</th><th>Meaning</th><th>What to do</th></tr></thead>
+  <tbody>
+    <tr><td><code>helm.values.silently_dropped</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>A key in your values file was used by the current chart and has no effect in the new chart. <code>proof</code> is <code>render</code> when two renders showed that, and <code>templates</code> when the reader decided. When you check a chart on its own, it means the chart does not use the key at all. The message does not print your value.</td><td>Rename the key to what the new chart uses, or remove it.</td></tr>
+    <tr><td><code>helm.values.renamed</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A key that exists only in the new chart changes the same rendered fields as a dropped key. <code>verified</code> is true only when that effect matches. A similar name with a different effect stays false. The message names both keys and does not print your value.</td><td>Move the value to the key the report names when <code>verified</code> is true. Read the chart when it is false.</td></tr>
+    <tr><td><code>helm.values.default_changed</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A chart default you do not set changed, and rendering the new chart with the old default changes the objects. The message names the chart defaults. It does not print your values.</td><td>Set the key if you depended on the old default. With more than eight changes, re-run with <code>--values-proof full</code> for one line per key.</td></tr>
+    <tr><td><code>helm.values.preexisting_orphan</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A key in your values file is not used by the current chart and not by the new one.</td><td>Remove the key when convenient. The upgrade did not cause this.</td></tr>
+    <tr><td><code>helm.values.new_required_unset</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>The new chart requires a value that the current chart did not require, and you do not set it. A <code>required</code> call inside an <code>if</code> or an <code>else</code> is not this rule. The message does not include your values.</td><td>Set the value in your values file or with <code>--set</code>.</td></tr>
+    <tr><td><code>helm.values.parse_error</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>A values file or a chart could not be read.</td><td>Fix the file that the message names.</td></tr>
+  </tbody>
+</table></div>
+<!-- /rules:values -->
+<p>A value that the current chart already required, and that you set at deploy time and not in a file, does not block the check. Stageproof fills in a placeholder for it and reports that on a <code>WARN</code> line named <code>required values shim</code>.</p>
+
+<h2>Rendering</h2>
+<!-- rules:rendering -->
+<div class="doc-table-wrap"><table class="doc-table">
+  <thead><tr><th>Rule</th><th>Level</th><th>Meaning</th><th>What to do</th></tr></thead>
+  <tbody>
+    <tr><td><code>helm.template.render_failed</code></td><td><span class="verdict-badge bad">ERROR</span></td><td><code>helm template</code> failed on the new chart with your values.</td><td>Read the Helm error in the report and fix the chart or the values.</td></tr>
+    <tr><td><code>helm.template.invalid_yaml</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>The new chart rendered, and the output is not valid YAML.</td><td>Fix the template that produces the invalid output.</td></tr>
+    <tr><td><code>helm.template.upgrade_fallback</code></td><td><span class="verdict-badge warn">WARN</span></td><td>Rendering the new chart with <code>--is-upgrade</code> failed (often because a template expects an existing cluster secret during upgrade), while install-mode rendering succeeded. Stageproof continued using the install-mode render.</td><td>Pass the values that upgrade-mode templates require if you want the check to exercise <code>.Release.IsUpgrade</code> branches.</td></tr>
+    <tr><td><code>manifest.invalid_yaml</code></td><td><span class="verdict-badge bad">ERROR</span></td><td><code>--before</code> or <code>--after</code> could not be read. The path is missing, the file is not <code>.yaml</code> or <code>.yml</code>, the directory has none of those files, or the YAML does not parse.</td><td>Point both flags at rendered manifests and fix the file named in the report.</td></tr>
+  </tbody>
+</table></div>
+<!-- /rules:rendering -->
+
+<h2>What changed between the two charts</h2>
+<p>These are warnings. The result stays <code>PASSED</code> when nothing else is blocked. They name the change. They do not decide that the project forbids it. A new or changed image tag is asked of its registry by the image tags check, which is a separate line.</p>
+<!-- rules:changes -->
+<div class="doc-table-wrap"><table class="doc-table">
+  <thead><tr><th>Rule</th><th>Level</th><th>Meaning</th><th>What to do</th></tr></thead>
+  <tbody>
+    <tr><td><code>helm.release.version_span</code></td><td><span class="verdict-badge warn">WARN</span></td><td>The chart version skips more than one minor version, or moves to a new major version.</td><td>Read that project's upgrade notes before merging.</td></tr>
+    <tr><td><code>helm.release.app_version_changed</code></td><td><span class="verdict-badge warn">WARN</span></td><td><code>appVersion</code> in <code>Chart.yaml</code> changed. The image the chart runs often changes with it.</td><td>Confirm the application version is the one you meant to run.</td></tr>
+    <tr><td><code>helm.image.changed</code></td><td><span class="verdict-badge warn">WARN</span></td><td>An image in the render changed. That includes a container image, an <code>image</code> field on a custom resource, and an image passed as a container argument. A tag that only gains or loses a leading <code>v</code> is named. This warning does not itself ask the registry.</td><td>Read the image tags line for whether the new tag exists.</td></tr>
+    <tr><td><code>helm.operator.existing_custom_resources</code></td><td><span class="verdict-badge warn">WARN</span></td><td>The chart ships custom resource definitions and the application it runs is changing. Existing custom resources are not in this check.</td><td>Plan the upgrade of the objects that already exist. A rehearsal uses an empty cluster.</td></tr>
+    <tr><td><code>helm.operator.documented_upgrade_behavior</code></td><td><span class="verdict-badge warn">WARN</span></td><td>The chart uses a custom resource group whose project documents an upgrade effect. The note and the source URL come from <code>internal/knowledge/operators.yaml</code>. <code>helm.operator.primary_restart</code> is the same note for one release.</td><td>Read the source named in the report. A rehearsal uses an empty cluster.</td></tr>
+    <tr><td><code>helm.operator.primary_restart</code></td><td><span class="verdict-badge warn">WARN</span></td><td>The same note as <code>helm.operator.documented_upgrade_behavior</code>, emitted again under the alias stored for that operator. The message and the source URL are the same. The alias is not a second kind of failure.</td><td>Read the source named in the report. A rehearsal uses an empty cluster.</td></tr>
+    <tr><td><code>helm.config.placeholder_used</code></td><td><span class="verdict-badge slate">INFO</span></td><td>A <code>${...}</code> token outside the chart repository, name, or version had no entry in <code>templatePlaceholders</code>. It was replaced with <code>stageproof-placeholder</code>.</td><td>Add the token to <code>templatePlaceholders</code> when the real value matters.</td></tr>
+    <tr><td><code>helm.config.unresolved_placeholder</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A <code>${...}</code> token is still in the chart repository, name, or version. The result is <code>NOT CHECKED</code> and the report names the token.</td><td>Set that token in <code>templatePlaceholders</code>.</td></tr>
+    <tr><td><code>helm.dependency.not_updated</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A <code>Chart.yaml</code> dependency constraint changed, and the packaged chart under <code>charts/</code> did not.</td><td>Run <code>helm dependency update</code> so the render uses the new chart.</td></tr>
+    <tr><td><code>config.changed_in_pr</code></td><td><span class="verdict-badge warn">WARN</span></td><td>check-pr reads .stageproof.yaml from the base ref. A change in the pull request does not change ignores, policy, or the other settings for this check. The finding names the file and does not print the file.</td><td>Review that change on its own. An ignore added only in the pull request does not hide a finding.</td></tr>
+    <tr><td><code>config.ignore_expired</code></td><td><span class="verdict-badge warn">WARN</span></td><td>An ignore whose expires date is before today no longer matches. The finding it named is reported as usual. The warning names the rule and the resource pattern.</td><td>Remove the entry, or set a new expires date in the file on the base branch.</td></tr>
+    <tr><td><code>flux.values.unreadable</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A <code>valuesFrom</code> ConfigMap or Secret is not a file in this repository, its key is missing, or the Secret is encrypted. The chart is still rendered. The result stays <code>PASSED</code>, including after a rehearsal. The report names the reference and does not print the value.</td><td>Commit the object this HelmRelease names, or set <code>optional: true</code> when a missing object should be skipped. A missing key is still named.</td></tr>
+  </tbody>
+</table></div>
+<!-- /rules:changes -->
+
+<h2>Image tags</h2>
+<p>For each image that is new or whose reference changed, Stageproof sends HTTP <code>HEAD</code> to the registry named in that reference. It does not download layers. A manifest list is fetched only to see whether <code>linux/amd64</code> is present. One request waits 5 seconds. The whole check waits 20 seconds. At most four requests run at once for one registry host. <code>--offline</code> sends nothing. It does not change <code>--api-server</code>. An unchanged tag is not asked.</p>
+<p>This run compared the missing-tag incident charts with <code>--api-server off</code>:</p>
+<pre data-kind="cmd">
+stageproof check --api-server off --current-chart corpus/incidents/image-tag-missing/before --new-chart corpus/incidents/image-tag-missing/after --current-k8s 1.35</pre>
+<pre data-kind="out">
+stageproof  BLOCKED  exit 1
+compare  corpus/incidents/image-tag-missing/before -> corpus/incidents/image-tag-missing/after
+k8s  1.35  ·  checked: files
+
+Restarts
+  INFO  The pod template of Deployment/default/demo changed at spec.template.spec.containers[name=app].image. The pods will restart. A restart is normal for an upgrade.
+
+  ✓ PASS  helm template            rendered 1 Kubernetes object cleanly
+  ✓ PASS  values.yaml AST          no custom -f overlay passed (default chart values verified)
+  ! WARN  upgrade signals          1 named change
+  ✕ FAIL  image tags               a new or changed image tag was not found, or it lacks the required platform
+  ✓ PASS  impact                   Compared rendered objects. The API server did not run, so a default the server adds is not in this comparison.
+  ✓ PASS  k8s 1.35 compatibility   0 removed APIs or selector breaks on K8s 1.35
+
+  INFO  impact.restart
+         resource: Deployment/default/demo
+         The pod template of Deployment/default/demo changed at spec.template.spec.containers[name=app].image. The pods will restart. A restart is normal for an upgrade.
+  WARN  helm.image.changed
+         1 container image changed. Deployment/default/demo.template.spec.containers[0] app container moves from nginx:1.27-alpine to public.ecr.aws/docker/library/nginx:stageproof-no-such-tag.
+         The render names a different image, including images on custom resources and images passed as container arguments. Whether that tag exists is a separate check.
+  INFO  supply.image.moved
+         resource: Deployment/default/demo.template.spec.containers[0] app
+         Image repository changed from `index.docker.io/library/nginx` to `public.ecr.aws/docker/library/nginx`.
+         The registry or the repository is different. The tag check still asks the new repository.
+  ERROR  supply.image.not_found
+         resource: Deployment/default/demo.template.spec.containers[0] app
+         Image `public.ecr.aws/docker/library/nginx:stageproof-no-such-tag` was not found.
+         The registry answered that this tag or digest is not there.
+
+verdict  BLOCKED (exit 1)  · 895ms · 0 AI calls
+</pre>
+<!-- rules:images -->
+<div class="doc-table-wrap"><table class="doc-table">
+  <thead><tr><th>Rule</th><th>Level</th><th>Meaning</th><th>What to do</th></tr></thead>
+  <tbody>
+    <tr><td><code>supply.image.not_found</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>The registry answered that the tag or digest is not there.</td><td>Use a tag the registry has, or remove the reference.</td></tr>
+    <tr><td><code>supply.image.platform_missing</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>The tag is a manifest list and it has no <code>linux/amd64</code> manifest.</td><td>Publish that platform, or change the tag.</td></tr>
+    <tr><td><code>supply.image.unverifiable</code></td><td><span class="verdict-badge slate">INFO</span></td><td>The registry returned 401 or 403. A private image and a missing image can look the same.</td><td>Run where registry credentials are available, or pass <code>--offline</code> when this registry should not be asked.</td></tr>
+    <tr><td><code>supply.registry_unreachable</code></td><td><span class="verdict-badge slate">INFO</span></td><td>The request timed out, or the registry returned a rate limit or a server error.</td><td>Run the check again. This is not proof that the tag is missing.</td></tr>
+    <tr><td><code>supply.image.moved</code></td><td><span class="verdict-badge slate">INFO</span></td><td>The registry or the repository changed. The message names both repositories.</td><td>Confirm the new repository is the one you meant.</td></tr>
+    <tr><td><code>supply.chart.deprecated</code></td><td><span class="verdict-badge warn">WARN</span></td><td>The new chart's <code>Chart.yaml</code> sets <code>deprecated: true</code>.</td><td>Read the chart's notes before staying on it.</td></tr>
+  </tbody>
+</table></div>
+<!-- /rules:images -->
+<p>Argo CD <code>helm.parameters</code> and <code>--set</code> are written into a values file named <code>helm.parameters</code> before the values check. A parameter key the new chart no longer reads is <code>helm.values.silently_dropped</code>.</p>
+
+<h2>Helm 4</h2>
+<p>These compare the chart with Helm 4.</p>
+<!-- rules:helm4 -->
+<div class="doc-table-wrap"><table class="doc-table">
+  <thead><tr><th>Rule</th><th>Level</th><th>Meaning</th><th>What to do</th></tr></thead>
+  <tbody>
+    <tr><td><code>helm4.chart_v3</code></td><td><span class="verdict-badge warn">WARN</span></td><td>The new chart's <code>Chart.yaml</code> <code>apiVersion</code> is <code>v3</code>. Charts v3 are experimental.</td><td>Keep <code>apiVersion: v2</code> until you mean to use the experimental format. See <a href="#helm4">Moving to Helm 4</a>.</td></tr>
+    <tr><td><code>helm4.render_differs</code></td><td><span class="verdict-badge warn">WARN</span></td><td><code>--helm-compare</code> rendered different objects. The message names the objects and paths. A field that changes between two renders of the same binary is ignored.</td><td>Read the path. The report does not print the value.</td></tr>
+    <tr><td><code>helm4.render_failed</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>One of the two helm binaries could not render the chart.</td><td>Read the helm error in the report. Fix the chart, or stay on the helm that rendered it.</td></tr>
+  </tbody>
+</table></div>
+<!-- /rules:helm4 -->
+
+<h2>Kubernetes</h2>
+<!-- rules:kubernetes -->
+<div class="doc-table-wrap"><table class="doc-table">
+  <thead><tr><th>Rule</th><th>Level</th><th>Meaning</th><th>What to do</th></tr></thead>
+  <tbody>
+    <tr><td><code>k8s.api.removed</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>A resource uses an API version that the Kubernetes version in <code>--current-k8s</code> has removed. Charts are rendered with the target minor's served API kinds so capability-gated templates select the current version. When a template guards on <code>.Capabilities.APIVersions</code> for a legacy API version that <code>helm template</code> keeps in its default list, the finding is downgraded to a warning.</td><td>Move the resource to the API version named in the report.</td></tr>
+    <tr><td><code>k8s.api.eol_blocker</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A resource uses an API version that works today and is removed in the version in <code>--next-k8s</code>.</td><td>Migrate the resource before you upgrade the cluster.</td></tr>
+    <tr><td><code>k8s.api.deprecated</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A resource uses an API version that is deprecated on the version in <code>--current-k8s</code>.</td><td>Plan the migration. The report names the version in which the API is removed.</td></tr>
+    <tr><td><code>k8s.upgrade.immutable_selector_changed</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>The label selector of a Deployment, StatefulSet, or DaemonSet differs between the current and the new chart. Kubernetes does not allow that change on an existing workload.</td><td>Keep the selector as it was, or plan to delete and recreate the workload.</td></tr>
+    <tr><td><code>k8s.apply.immutable_field</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>The local API server rejected an update, or the rendered objects show a non-hook Job whose pod template changed. The report names the field. A strategy change that leaves rollingUpdate set, or that switches to RollingUpdate without maxUnavailable or maxSurge, is explained as that conflict. A Job pod template and a StatefulSet <code>volumeClaimTemplates</code> change are this rule. A Helm hook is dry-run as a create, not as an update. When a template names an object dynamically with <code>.Release.Revision</code>, the finding is downgraded to a warning because <code>helm template</code> always renders revision 1.</td><td>Keep the field, or plan to delete and recreate the object. On <code>--next-k8s</code> the same rejection is a warning.</td></tr>
+    <tr><td><code>k8s.apply.unknown_field</code></td><td><span class="verdict-badge warn">WARN</span></td><td>The object has a field the schema does not declare. Helm 3 drops it and the upgrade succeeds. A new Helm 4 install uses server-side apply and rejects it, and so does <code>--server-side-apply</code>. Those two cases are <code>ERROR</code>. An upgrade of a release Helm 3 created stays a warning.</td><td>Remove the field, or keep it only if your apply path drops unknown fields.</td></tr>
+    <tr><td><code>k8s.apply.invalid</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>The API server rejected the object. An unsupported enum value is this rule. The report names the field and the constraint. It does not print the rejected value. On <code>--next-k8s</code> this is a warning.</td><td>Change the object so that Kubernetes version accepts it.</td></tr>
+    <tr><td><code>crd.existing_object_invalid</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>An object from the current chart does not match the new CRD schema. The same rule covers a storage version that was removed, and a field an existing custom resource uses when that field was removed, changed type, became required, or lost an enum value. The API server can also emit this rule.</td><td>Keep the stored object valid, or plan a migration before the upgrade.</td></tr>
+    <tr><td><code>k8s.apply.not_exercised</code></td><td><span class="verdict-badge slate">INFO</span></td><td>A webhook configuration, an APIService, or an object the server could not judge was not sent. Sending a webhook configuration would make later requests fail.</td><td>Nothing, unless you needed that object judged. It is not a failure.</td></tr>
+    <tr><td><code>k8s.crd.oversized_annotation_limit</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A CRD in the chart is larger than 256 KiB.</td><td>See <a href="#large-crds">Large CRDs and server-side apply</a>.</td></tr>
+  </tbody>
+</table></div>
+<!-- /rules:kubernetes -->
+
+<h2>Impact</h2>
+<p>These compare the current objects with the new ones. Lists of containers, env, ports, and volumes are matched by name. RBAC rules are compared as a set. When the API server returned a stored form for both sides, that form is what is compared. Otherwise the check says it used the rendered objects.</p>
+<!-- rules:impact -->
+<div class="doc-table-wrap"><table class="doc-table">
+  <thead><tr><th>Rule</th><th>Level</th><th>Meaning</th><th>What to do</th></tr></thead>
+  <tbody>
+    <tr><td><code>impact.delete.crd</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>A templated custom resource definition is in the current chart and not in the new one. Helm deletes it, and Kubernetes then deletes every object of that kind. An object with <code>helm.sh/resource-policy: keep</code> is not this rule.</td><td>Keep rendering the CRD, or move the objects before the upgrade.</td></tr>
+    <tr><td><code>impact.delete.pvc</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>A PersistentVolumeClaim is dropped. The data on that claim goes with it. The keep annotation suppresses this.</td><td>Keep the claim in the chart, or copy the data first.</td></tr>
+    <tr><td><code>impact.delete.namespace</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>A Namespace is dropped. Every object in it is deleted with it. The keep annotation suppresses this.</td><td>Keep the namespace in the chart.</td></tr>
+    <tr><td><code>impact.delete.statefulset</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>A StatefulSet is dropped and <code>persistentVolumeClaimRetentionPolicy.whenDeleted</code> is <code>Delete</code>, so its claims are deleted too. When that field is not <code>Delete</code>, the same rule is a warning.</td><td>Keep the StatefulSet, or accept that its claims will be deleted.</td></tr>
+    <tr><td><code>impact.delete</code></td><td><span class="verdict-badge warn">WARN</span></td><td>Other objects the new chart does not render. When a near-identical object is created under a new name, the message starts with <code>replaced: delete then create</code>. An object with <code>helm.sh/hook</code> is not listed, and it is not <code>impact.restart</code>.</td><td>Confirm the objects are meant to go.</td></tr>
+    <tr><td><code>crd.scope_changed</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>A custom resource definition changed from namespaced to cluster scope, or the other way around.</td><td>Do not change scope on a CRD that already has objects.</td></tr>
+    <tr><td><code>crd.schema.incompatible</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A field was removed, changed type, became required, or lost an enum value, and no current object of that version uses it. A newly required field the object already sets, and an enum value that is still allowed, stay here. It is <code>crd.existing_object_invalid</code> when a current object of that version is missing a new required field, keeps a removed enum value, or uses another broken field. Each such object is named.</td><td>Read the field the report names before you upgrade.</td></tr>
+    <tr><td><code>crd.not_upgraded_by_helm</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>A CRD under <code>crds/</code> changed in a way the new schema will not accept. Plain Helm does not upgrade CRDs in that directory. Argo CD with <code>skipCrds: true</code> uses this same rule. A new file, a removed file, or a compatible edit is a warning.</td><td>Apply that CRD yourself before the upgrade, or keep the schema compatible.</td></tr>
+    <tr><td><code>crd.argocd_renders_crds</code></td><td><span class="verdict-badge warn">WARN</span></td><td>An Argo CD check. <code>spec.source.helm.skipCrds: false</code> means Argo CD renders with <code>helm template</code> and applies CRDs in <code>crds/</code>. When the field is absent, the warning says the input does not say. <code>skipCrds: true</code> is <code>crd.not_upgraded_by_helm</code> instead.</td><td>Set <code>skipCrds</code> to match the Application. An incompatible CRD with <code>skipCrds: true</code> has to be applied before the upgrade.</td></tr>
+    <tr><td><code>crd.flux_upgrade_crds</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A Flux HelmRelease. <code>spec.upgrade.crds</code> omitted or <code>Skip</code> means CRDs under <code>crds/</code> are neither installed nor upgraded. An incompatible change is <code>ERROR</code>. <code>Create</code> installs a new CRD and leaves an existing one. <code>CreateReplace</code> is info, and the schema is compared. The helm-controller type comment says the upgrade default is Skip. The user guide lists Create for both install and upgrade. This check follows the type comment.</td><td>Set <code>upgrade.crds</code> to match the HelmRelease. <code>CreateReplace</code> updates an existing CRD and does not delete it.</td></tr>
+    <tr><td><code>impact.privilege.rbac</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A Role or ClusterRole gained rules. Wildcards, a cluster-wide secrets read, <code>escalate</code>, <code>bind</code>, <code>impersonate</code>, and <code>pods/exec</code> are named when present. Any new rule is a warning.</td><td>Confirm the new verbs are intended.</td></tr>
+    <tr><td><code>impact.privilege.binding</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A new binding to <code>cluster-admin</code>, or a new subject on a binding that already points at <code>cluster-admin</code>.</td><td>Confirm who gained that access.</td></tr>
+    <tr><td><code>impact.privilege.securitycontext</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A pod or container security context became weaker, including when the whole block is removed: privileged, privilege escalation, running as root, a writable root filesystem, or a capability that was added or no longer dropped.</td><td>Keep the stricter context unless the process needs the new right.</td></tr>
+    <tr><td><code>impact.privilege.hostpath</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A new hostPath volume, named by the volume name. The path is not printed.</td><td>Confirm the workload should see that host path.</td></tr>
+    <tr><td><code>impact.privilege.webhook</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A new admission webhook with <code>failurePolicy: Fail</code>, or an empty failure policy, and no namespace selector.</td><td>Add a namespace selector, or accept that a webhook outage fails every request.</td></tr>
+    <tr><td><code>impact.privilege.conversion</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A CRD <code>conversion.strategy</code> became <code>Webhook</code>.</td><td>The conversion service has to be up before objects of that kind are read.</td></tr>
+    <tr><td><code>impact.exposure.service</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A Service type moved to <code>LoadBalancer</code> or <code>NodePort</code>.</td><td>Confirm the Service should be reachable from outside the cluster.</td></tr>
+    <tr><td><code>impact.exposure.route</code></td><td><span class="verdict-badge warn">WARN</span></td><td>An Ingress, Gateway, HTTPRoute, GRPCRoute, or TLSRoute gained a host.</td><td>Confirm the host should be published.</td></tr>
+    <tr><td><code>impact.exposure.networkpolicy</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A NetworkPolicy was removed or opened to all. A removed policy is not also listed under <code>impact.delete</code>.</td><td>Keep the policy, or accept the wider access.</td></tr>
+    <tr><td><code>impact.exposure.host</code></td><td><span class="verdict-badge warn">WARN</span></td><td><code>hostNetwork</code> or a <code>hostPort</code> was added.</td><td>Confirm the pod should use the host network.</td></tr>
+    <tr><td><code>impact.restart</code></td><td><span class="verdict-badge slate">INFO</span></td><td>A pod template changed. The report names the field. A restart is normal for an upgrade.</td><td>Nothing, unless the field is not the change you expected.</td></tr>
+    <tr><td><code>impact.capacity.replicas</code></td><td><span class="verdict-badge slate">INFO</span></td><td>Replicas went down. The numbers are not printed.</td><td>Confirm the smaller count is intended.</td></tr>
+    <tr><td><code>impact.capacity.requests</code></td><td><span class="verdict-badge slate">INFO</span></td><td>A cpu or memory request went up. The quantities are not printed.</td><td>Confirm the cluster has the extra capacity.</td></tr>
+    <tr><td><code>impact.capacity.pdb</code></td><td><span class="verdict-badge slate">INFO</span></td><td><code>minAvailable</code> or <code>maxUnavailable</code> changed. The report names the field.</td><td>Confirm disruptions are still allowed during the upgrade.</td></tr>
+    <tr><td><code>impact.capacity.hpa</code></td><td><span class="verdict-badge slate">INFO</span></td><td><code>minReplicas</code> or <code>maxReplicas</code> changed. The report names the field.</td><td>Confirm the new bounds.</td></tr>
+  </tbody>
+</table></div>
+<!-- /rules:impact -->
+
+<h2>Live rehearsal</h2>
+<p>These appear only with <code>--live</code>.</p>
+<!-- rules:live -->
+<div class="doc-table-wrap"><table class="doc-table">
+  <thead><tr><th>Rule</th><th>Level</th><th>Meaning</th><th>What to do</th></tr></thead>
+  <tbody>
+    <tr><td><code>helm.runtime.upgrade_failed</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>The current chart was healthy, and <code>helm upgrade</code> to the new chart failed.</td><td>Read the helm error in the report. The current release was healthy before this step.</td></tr>
+    <tr><td><code>helm.runtime.pod_restarts</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>The upgrade finished, and afterwards a pod was not ready or a container had restarted.</td><td>Read which pod the report names. The upgrade command itself had already finished.</td></tr>
+    <tr><td><code>helm.runtime.rollback_failed</code></td><td><span class="verdict-badge bad">ERROR</span></td><td><code>helm rollback</code> to the first revision failed.</td><td>Read the helm error in the report. The rollback to the first revision did not finish.</td></tr>
+    <tr><td><code>helm.runtime.helm_test_failed</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>The chart's <code>helm test</code> hooks failed after the upgrade. Only with <code>--helm-test</code>.</td><td>Read the hook output in the report. This rule is recorded only when <code>--helm-test</code> is set.</td></tr>
+    <tr><td><code>live.smoke_failed</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>A command from <code>smoke</code> in the base <code>.stageproof.yaml</code> failed or timed out after the upgrade and before the rollback. The message names the test. The detail is the end of its output, with your values removed. <code>check-pr</code> does not run a <code>smoke</code> entry added only in the pull request.</td><td>Read the output in the report. The command runs in the temporary cluster, with <code>STAGEPROOF_NAMESPACE</code> and <code>STAGEPROOF_RELEASE</code> set.</td></tr>
+    <tr><td><code>helm.crd.upgrade_failed</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>The CRDs in the new chart's <code>crds</code> directory could not be applied to the cluster.</td><td>Read the apply error in the report. Those CRDs were not accepted.</td></tr>
+  </tbody>
+</table></div>
+<!-- /rules:live -->
+
+<h2>When a live rehearsal does not finish</h2>
+<p>A check you run without <code>--live</code> does not warn about that. The result is <code>PASSED</code> and the report says <code>checked: files</code>. These reasons appear only when <code>--live</code> was set and the rehearsal stopped before it could judge the upgrade. The result stays <code>PASSED</code> unless you also set <code>--require-rehearsal</code>, which makes it <code>NOT CHECKED</code>.</p>
+<div class="doc-table-wrap"><table class="doc-table">
+  <thead><tr><th>Reason</th><th>Meaning</th><th>What to do</th></tr></thead>
+  <tbody>
+    <tr><td><code>rehearsal_required</code></td><td><code>--require-rehearsal</code> is set and no rehearsal ran.</td><td>Add <code>--live</code>, or remove the requirement.</td></tr>
+    <tr><td><code>missing_external_crds</code></td><td>The chart needs a CRD that Stageproof could not install.</td><td>Pass the CRD with <code>--crd-file</code>.</td></tr>
+    <tr><td><code>baseline_requires_external_dependency</code></td><td>The current chart cannot start in an empty cluster, because it needs something from outside it.</td><td>Check with values that work in an empty cluster, for example a public image and no external database.</td></tr>
+    <tr><td><code>head_requires_external_dependency</code></td><td>The same, when you check a new chart on its own.</td><td>The same.</td></tr>
+  </tbody>
+</table></div>
+  </template>
+
+  <template data-topic="limits" data-group="Reference" data-title="Scope and limits">
+<p class="docs-lede">What the source on main covers, what it leaves out, and where a passing result says less than you might expect. The released binary is v0.5.4.</p>
+
+<h2>What is not supported</h2>
+<div class="doc-table-wrap"><table class="doc-table">
+  <thead><tr><th>Not supported</th><th>What that means for you</th></tr></thead>
+  <tbody>
+    <tr><td>Terraform providers and modules</td><td>A change to a provider version or a module version is not checked.</td></tr>
+    <tr><td>Container image contents</td><td>Stageproof does not inspect image layers. A new or changed tag is asked of its registry. A new image is started only in the <a href="#live">live rehearsal</a>.</td></tr>
+    <tr><td>Kustomize and Helmfile</td><td>These files are ignored. A loose manifest is ignored by <code>check-pr</code>. Two rendered trees can be compared with <a href="#manifests"><code>--before</code> and <code>--after</code></a>.</td></tr>
+    <tr><td>A Flux HelmRelease whose chart is not in this checkout</td><td>A GitRepository on another host, <code>ExternalArtifact</code>, a Bucket, both <code>spec.chart</code> and <code>spec.chartRef</code>, or a missing chart <code>valuesFiles</code> entry is <code>NOT CHECKED</code>. Stageproof does not clone that repository and does not render chart defaults in its place. See <a href="#flux">Check a Flux HelmRelease</a>.</td></tr>
+    <tr><td>An ApplicationSet, a chart or values file in another Git repository, or a <code>ref</code> source that also sets <code>path</code></td><td><code>NOT CHECKED</code>. Stageproof does not clone that repository, does not expand generators, and does not render chart defaults in their place. See <a href="#argocd">Check an Argo CD Application</a>.</td></tr>
+    <tr><td>Application dependencies, for example npm or Maven packages</td><td>Not checked.</td></tr>
+  </tbody>
+</table></div>
+
+<h2>What a passing result does not cover</h2>
+<ul>
+  <li><strong><code>PASSED</code> is about files.</strong> Nothing was started. The chart renders, your values are still used, and no rule found a problem. Whether the new version runs is not known.</li>
+  <li><strong><code>PROVEN</code> is about an empty cluster.</strong> The temporary cluster has no production data, no traffic, and none of the other workloads in your real cluster. The rehearsal shows that the upgrade and the rollback work mechanically.</li>
+  <li><strong>The temporary cluster may run another Kubernetes version than yours.</strong> That happens when kind has no image for your version. The report then says which version the rehearsal ran on.</li>
+  <li><strong>The API check uses a local API server when the binaries are available.</strong> Deprecations still come from the table in <a href="#cluster-version">Check against your Kubernetes version</a>. <code>--api-server off</code> uses only that table. APIs added by CRDs are not judged by the removal table.</li>
+  <li><strong>A restart is not a failure.</strong> The report names the field that changed. The result stays <code>PASSED</code> when nothing else is blocked.</li>
+  <li><strong>The values check proves whether a key changes the render.</strong> Keys the template reader cannot decide are render-tested. <code>--values-proof full</code> render-tests every key. It does not know whether the application uses the rendered value correctly at runtime.</li>
+  <li><strong>A pull request check covers the values files it knows about.</strong> Without a <code>charts</code> list in the configuration file, a chart in your repository is checked with its own <code>values.yaml</code> only. See <a href="#values-files">Check each values file of a chart</a>.</li>
+</ul>
+<p>Measured accuracy on 12 active incidents and 316 CNCF upgrade pairs across 105 CNCF projects is published in <a href="https://github.com/stageproof/stageproof/blob/main/docs/accuracy.md">docs/accuracy.md</a>.</p>
+  </template>
+
   <template data-topic="compare-git" data-group="Guides" data-title="Compare a chart with a git branch">
 <p class="docs-lede">Check a chart that lives in your repository against the version of that chart on another branch. You do not need a second copy of the chart on disk.</p>
 
@@ -541,7 +1237,7 @@ verdict  PASSED (exit 0)  · 90ms · 0 AI calls</pre>
 <p>The <code>compare</code> line shows this as <code>main:charts/webapp -&gt; charts/webapp</code>. Your branch and your working directory are not changed.</p>
 
 <h2>What you can pass to <code>--current-git</code></h2>
-<p>Any name that Git can resolve: a branch, a tag, or a commit hash. The chart directory must exist at that point in history. If it does not, the command prints an error and ends with exit code <code>3</code>.</p>
+<p>Any name that Git can resolve: a branch, a tag, or a commit hash. The chart directory must exist at that point in history. If it does not, the command prints the git error on standard error and ends with exit code <code>2</code>.</p>
 <p>In CI, a shallow clone may not contain the branch you compare with. Fetch it first. <a href="#ci-gitlab">GitLab CI</a> shows how.</p>
   </template>
 
@@ -1865,6 +2561,7 @@ verdict  PASSED (exit 0)  · 4098ms · 0 AI calls</pre>
     <tr><td><code>set +e</code> around the command</td><td>The job must keep running after a non-zero exit code, so that it can post the comment before it fails.</td></tr>
     <tr><td><code>stageproof comment</code></td><td>Posts the Markdown file, or updates the note that already contains <code>&lt;!-- stageproof-comment --&gt;</code>.</td></tr>
     <tr><td>The last <code>if</code></td><td>Exit code <code>0</code> is <code>PASSED</code> or <code>PROVEN</code> and the job stays green. Exit code <code>1</code> (<code>BLOCKED</code>) and <code>2</code> (<code>NOT CHECKED</code>) fail the job. That exit is kept even when the comment command fails. If the check passed and the comment did not, the job fails with the comment command's exit code.</td></tr>
+    <tr><td><code>fail_on</code></td><td>Component input. <code>all</code> is the default and matches the row above. <code>blocked</code> fails the job only on exit <code>1</code>. <code>never</code> posts the note and leaves the job green. The check's own exit code does not change.</td></tr>
   </tbody>
 </table></div>
 
@@ -1987,6 +2684,7 @@ jobs:
     <tr><td><code>GITHUB_STEP_SUMMARY</code></td><td>The Markdown report is added to the summary page of the workflow run.</td></tr>
     <tr><td><code>pull-requests: write</code></td><td><code>stageproof comment</code> uses <code>GITHUB_TOKEN</code> to post or update one comment on <code>api.github.com</code>. A fork pull request often has a read-only token. <code>--best-effort</code> leaves the job green in that case.</td></tr>
     <tr><td>The last <code>if</code></td><td>Exit code <code>0</code> is <code>PASSED</code> or <code>PROVEN</code>. Exit code <code>1</code> and <code>2</code> fail the workflow. The summary is written first. The check exit code is kept when the comment command also fails.</td></tr>
+    <tr><td><code>fail-on</code></td><td>Action input. <code>all</code> is the default and matches the row above. <code>blocked</code> fails the job only on exit <code>1</code>. <code>never</code> posts the comment and leaves the job green. The <code>result</code> output is still <code>0</code>, <code>1</code>, or <code>2</code> from <code>stageproof check-pr</code>.</td></tr>
   </tbody>
 </table></div>
 <p>Set <code>--current-k8s</code> to the Kubernetes version of the cluster you deploy to.</p>
@@ -2056,617 +2754,5 @@ workflow:
 <p>A tag the registry says is missing is <code>BLOCKED</code>. A tag the registry has is <code>PASSED</code>, with the image warning that names the change. To have the new image started in a cluster, use the <a href="#live">live rehearsal</a>.</p>
   </template>
 
-  <!-- ================================================================ REFERENCE -->
-
-  <template data-topic="cli" data-group="Reference" data-title="Commands and flags">
-<p class="docs-lede">Every command and every flag in the source on main. The released binary is v0.5.4.</p>
-
-<h2>Commands</h2>
-<div class="doc-table-wrap"><table class="doc-table">
-  <thead><tr><th>Command</th><th>What it does</th></tr></thead>
-  <tbody>
-    <tr><td><code>stageproof check</code></td><td>Checks one chart, two versions from a Helm repository or an OCI registry, one Argo CD Application, one Flux HelmRelease, or two sets of rendered manifests.</td></tr>
-    <tr><td><code>stageproof check-pr</code></td><td>Finds the charts, Applications, and Flux HelmReleases that a branch changed, and checks each one.</td></tr>
-    <tr><td><code>stageproof init</code></td><td>Writes a starter configuration file.</td></tr>
-    <tr><td><code>stageproof explain &lt;rule-id&gt;</code></td><td>Prints the level, the meaning, and what to do for one rule. An unknown id exits 2. See <a href="#findings">Findings</a>.</td></tr>
-    <tr><td><code>stageproof fetch-apiserver</code></td><td>Downloads <code>kube-apiserver</code>, <code>etcd</code>, and <code>kubectl</code> for one Kubernetes minor into a directory.</td></tr>
-    <tr><td><code>stageproof facts export</code></td><td>Writes cluster facts as JSON. <code>get</code> and <code>list</code> only. See <a href="#cluster-facts">Read a cluster</a>.</td></tr>
-    <tr><td><code>stageproof comment</code></td><td>Posts the Markdown file from <code>--comment-file</code>, or updates the comment that already contains the marker.</td></tr>
-    <tr><td><code>stageproof mcp</code></td><td>Serves <code>check</code>, <code>check_pr</code>, and <code>explain</code> on stdin and stdout. Paths stay inside <code>--root</code>. It does not open a port.</td></tr>
-    <tr><td><code>stageproof version</code></td><td>Prints the version.</td></tr>
-    <tr><td><code>stageproof help</code></td><td>Prints the list of commands and flags.</td></tr>
-  </tbody>
-</table></div>
-
-<h2><code>stageproof check</code>: what to compare</h2>
-<p>Give <code>--new-chart</code>, <code>--repo</code>, <code>--argocd-file</code>, <code>--flux-file</code>, or both <code>--before</code> and <code>--after</code>. Without one of those the command ends with exit code <code>2</code>.</p>
-<div class="doc-table-wrap"><table class="doc-table">
-  <thead><tr><th>Flag</th><th>Meaning</th></tr></thead>
-  <tbody>
-    <tr><td><code>--new-chart &lt;dir&gt;</code></td><td>The chart you want to deploy.</td></tr>
-    <tr><td><code>--current-chart &lt;dir&gt;</code></td><td>The chart you run today. Leave it out to check the new chart on its own.</td></tr>
-    <tr><td><code>--repo &lt;url&gt;</code></td><td>An <code>http://</code> or <code>https://</code> Helm repository, or an <code>oci://</code> registry. Requires <code>--chart</code>, <code>--from</code>, and <code>--to</code>. Stageproof downloads both versions, checks the upgrade, and deletes the temporary directories. A failed download is exit 2. <code>--offline</code> does not skip the download.</td></tr>
-    <tr><td><code>--chart &lt;name&gt;</code></td><td>With <code>--repo</code>, the chart name in that repository. Without <code>--repo</code>, an older name for <code>--new-chart</code> (a directory).</td></tr>
-    <tr><td><code>--from &lt;version&gt;</code></td><td>With <code>--repo</code>, the version you run today. Without <code>--repo</code>, an older name for <code>--current-chart</code> (a directory).</td></tr>
-    <tr><td><code>--to &lt;version&gt;</code></td><td>With <code>--repo</code>, the version you want to deploy. Without <code>--repo</code>, an older name for <code>--new-chart</code> (a directory).</td></tr>
-    <tr><td><code>--current-git &lt;ref&gt;</code></td><td>Read the current chart, the current Application, or the current HelmRelease from this branch, tag, or commit.</td></tr>
-    <tr><td><code>--argocd-file &lt;file&gt;</code></td><td>An Argo CD Application file that names the chart you want to deploy.</td></tr>
-    <tr><td><code>--current-argocd-file &lt;file&gt;</code></td><td>An Argo CD Application file that names the chart you run today. Use it when the old file is not in Git.</td></tr>
-    <tr><td><code>--flux-file &lt;file&gt;</code></td><td>A Flux HelmRelease that names the chart you want to deploy. See <a href="#flux">Check a Flux HelmRelease</a>.</td></tr>
-    <tr><td><code>--current-flux-file &lt;file&gt;</code></td><td>A Flux HelmRelease that names the chart you run today. Use it when the old file is not in Git.</td></tr>
-    <tr><td><code>--before &lt;dir or file&gt;</code></td><td>Rendered manifests before the change. A <code>.yaml</code> or <code>.yml</code> file, or a directory of them. Use it with <code>--after</code>. See <a href="#manifests">Compare rendered manifests</a>.</td></tr>
-    <tr><td><code>--after &lt;dir or file&gt;</code></td><td>Rendered manifests after the change. Not combined with a chart, an Application, values files, <code>--set</code>, or <code>--live</code>.</td></tr>
-  </tbody>
-</table></div>
-
-<h2>A chart in a repository</h2>
-<p><code>--repo</code> downloads the two versions and removes them when the command exits. This run compared cert-manager v1.21.2 with v1.21.3. <code>--api-server off</code> uses the built-in table and does not download an API server. An OCI registry uses the same flags, for example <code>--repo oci://docker.io/envoyproxy --chart gateway-helm --from v1.9.4 --to v1.10.0</code>.</p>
-<pre data-kind="cmd" data-label="Check two chart versions">
-stageproof check --repo https://charts.jetstack.io --chart cert-manager --from v1.21.2 --to v1.21.3 --current-k8s 1.35 --api-server off</pre>
-<pre data-kind="out">
-!  NOT TESTED LIVE. This job did not rehearse the upgrade. The files were checked. The upgrade itself was not.
-stageproof  PASSED  exit 0
-compare  cert-manager@v1.21.2 -> cert-manager@v1.21.3
-k8s  1.35  ·  checked: files
-
-Restarts
-  INFO  The pod template of Deployment/stageproof-check/stageproof-rel-cert-manager changed at spec.template.metadata.labels.app.kubernetes.io/version. The pods will restart. A restart is normal for an upgrade.
-  INFO  The pod template of Deployment/stageproof-check/stageproof-rel-cert-manager-cainjector changed at spec.template.metadata.labels.app.kubernetes.io/version. The pods will restart. A restart is normal for an upgrade.
-  INFO  The pod template of Deployment/stageproof-check/stageproof-rel-cert-manager-webhook changed at spec.template.metadata.labels.app.kubernetes.io/version. The pods will restart. A restart is normal for an upgrade.
-
-  ✓ PASS  helm template            rendered 44 Kubernetes objects cleanly
-  ✓ PASS  values.yaml AST          no custom -f overlay passed (default chart values verified)
-  ! WARN  upgrade signals          2 named changes
-  ✓ PASS  image tags               5 new or changed image tags checked
-  ✓ PASS  impact                   Compared rendered objects. The API server did not run, so a default the server adds is not in this comparison.
-  ✓ PASS  k8s 1.35 compatibility   0 removed APIs or selector breaks on K8s 1.35
-
-  INFO  impact.restart
-         resource: Deployment/stageproof-check/stageproof-rel-cert-manager
-         The pod template of Deployment/stageproof-check/stageproof-rel-cert-manager changed at spec.template.metadata.labels.app.kubernetes.io/version. The pods will restart. A restart is normal for an upgrade.
-  INFO  impact.restart
-         resource: Deployment/stageproof-check/stageproof-rel-cert-manager-cainjector
-         The pod template of Deployment/stageproof-check/stageproof-rel-cert-manager-cainjector changed at spec.template.metadata.labels.app.kubernetes.io/version. The pods will restart. A restart is normal for an upgrade.
-  INFO  impact.restart
-         resource: Deployment/stageproof-check/stageproof-rel-cert-manager-webhook
-         The pod template of Deployment/stageproof-check/stageproof-rel-cert-manager-webhook changed at spec.template.metadata.labels.app.kubernetes.io/version. The pods will restart. A restart is normal for an upgrade.
-  WARN  helm.release.app_version_changed
-         appVersion moves from v1.21.2 to v1.21.3. The image that the chart runs may change with it.
-         This is the chart's declared application version. It is not a test that the registry tag exists.
-  WARN  helm.image.changed
-         5 container images changed. Deployment/stageproof-check/stageproof-rel-cert-manager-cainjector.template.spec.containers[0] cert-manager-cainjector container moves from quay.io/jetstack/cert-manager-cainjector:v1.21.2 to quay.io/jetstack/cert-manager-cainjector:v1.21.3. Deployment/stageproof-check/stageproof-rel-cert-manager-webhook.template.spec.containers[0] cert-manager-webhook container moves from quay.io/jetstack/cert-manager-webhook:v1.21.2 to quay.io/jetstack/cert-manager-webhook:v1.21.3. Deployment/stageproof-check/stageproof-rel-cert-manager.template.spec.containers[0] acme-http01-solver-image argument moves from quay.io/jetstack/cert-manager-acmesolver:v1.21.2 to quay.io/jetstack/cert-manager-acmesolver:v1.21.3. Deployment/stageproof-check/stageproof-rel-cert-manager.template.spec.containers[0] cert-manager-controller container moves from quay.io/jetstack/cert-manager-controller:v1.21.2 to quay.io/jetstack/cert-manager-controller:v1.21.3. Job/stageproof-check/stageproof-rel-cert-manager-startupapicheck.template.spec.containers[0] cert-manager-startupapicheck container moves from quay.io/jetstack/cert-manager-startupapicheck:v1.21.2 to quay.io/jetstack/cert-manager-startupapicheck:v1.21.3.
-         The render names a different image, including images on custom resources and images passed as container arguments. Whether that tag exists is a separate check.
-
-verdict  PASSED (exit 0)  · 4165ms · 0 AI calls</pre>
-
-<h2><code>stageproof check</code>: values</h2>
-<div class="doc-table-wrap"><table class="doc-table">
-  <thead><tr><th>Flag</th><th>Meaning</th></tr></thead>
-  <tbody>
-    <tr><td><code>-f &lt;file&gt;</code>, <code>--values &lt;file&gt;</code></td><td>A values file you deploy with. Repeat it for several files.</td></tr>
-    <tr><td><code>--base-values &lt;file&gt;</code></td><td>A values file for the current chart, when it differs from the one for the new chart. By default both charts use the <code>-f</code> files.</td></tr>
-    <tr><td><code>--set &lt;key=value&gt;</code></td><td>A single value, the same as in Helm. Repeat it for several values.</td></tr>
-    <tr><td><code>--values-proof default|full</code></td><td><code>default</code> render-tests a key the template reader cannot decide. <code>full</code> render-tests every key.</td></tr>
-    <tr><td><code>--offline</code></td><td>Do not ask a registry whether a new or changed image tag exists. Chart deprecation is still reported. This does not change <code>--api-server</code>.</td></tr>
-    <tr><td><code>--helm-compare &lt;path&gt;</code></td><td>Also render with this helm binary. A parsed difference is a warning. A binary that cannot render the chart blocks. See <a href="#helm4">Moving to Helm 4</a>.</td></tr>
-  </tbody>
-</table></div>
-
-<h2><code>stageproof check</code>: Kubernetes</h2>
-<div class="doc-table-wrap"><table class="doc-table">
-  <thead><tr><th>Flag</th><th>Default</th><th>Meaning</th></tr></thead>
-  <tbody>
-    <tr><td><code>--current-k8s &lt;version&gt;</code></td><td>The flag, else <code>--cluster-facts</code>, else <code>currentKubernetes</code>, else <code>1.33</code></td><td>The Kubernetes version your cluster runs. See <a href="#cluster-version">Check against your Kubernetes version</a>.</td></tr>
-    <tr><td><code>--cluster-facts &lt;file&gt;</code></td><td>Not set</td><td>JSON from <code>stageproof facts export</code>. Sets the version when the flag above is absent, preloads those custom resource definitions, and passes stored versions and node architectures into the check.</td></tr>
-    <tr><td><code>--next-k8s &lt;version&gt;</code></td><td>Not set</td><td>The Kubernetes version you plan to upgrade the cluster to. See <a href="#cluster-upgrade">Prepare for a Kubernetes cluster upgrade</a>.</td></tr>
-    <tr><td><code>--api-server auto|off|require</code></td><td><code>auto</code></td><td>Ask a local API server of <code>--current-k8s</code> whether the upgrade is accepted. <code>auto</code> uses the built-in table when the binaries cannot be downloaded, and the report says so. <code>require</code> is <code>NOT CHECKED</code> in that case. <code>off</code> uses only the table.</td></tr>
-    <tr><td><code>--api-server-dir &lt;dir&gt;</code></td><td>The user cache</td><td>A directory that already contains <code>kube-apiserver</code>, <code>etcd</code>, and <code>kubectl</code>. Nothing is downloaded. Fill it with <code>stageproof fetch-apiserver --k8s 1.35 --out &lt;dir&gt;</code>.</td></tr>
-    <tr><td><code>--server-side-apply</code></td><td>Off</td><td>You deploy with server-side apply. Turns off the <a href="#large-crds">large CRD warning</a>. An unknown field is then <code>BLOCKED</code>. With client-side Helm 3 it is a warning, because that upgrade drops the field and succeeds.</td></tr>
-  </tbody>
-</table></div>
-
-<h2><code>stageproof check</code>: live rehearsal</h2>
-<div class="doc-table-wrap"><table class="doc-table">
-  <thead><tr><th>Flag</th><th>Default</th><th>Meaning</th></tr></thead>
-  <tbody>
-    <tr><td><code>--live</code></td><td>Off</td><td>Rehearse the upgrade in a temporary cluster. See <a href="#live">Rehearse the upgrade in a temporary cluster</a>.</td></tr>
-    <tr><td><code>--timeout &lt;duration&gt;</code></td><td><code>10m</code></td><td>How long to wait for pods at each step.</td></tr>
-    <tr><td><code>--crd-file &lt;file or URL&gt;</code></td><td>None</td><td>A CRD to install before the rehearsal. Repeat it for several.</td></tr>
-    <tr><td><code>--helm-test</code></td><td>Off</td><td>Run the chart's <code>helm test</code> hooks after the upgrade.</td></tr>
-    <tr><td><code>--keep-cluster</code></td><td>Off</td><td>Do not delete the cluster at the end.</td></tr>
-    <tr><td><code>--cluster-name &lt;name&gt;</code></td><td><code>stageproof-</code> plus the process id</td><td>The name of the temporary cluster. It is the first line of the verdict.</td></tr>
-  </tbody>
-</table></div>
-
-<h2><code>stageproof check</code>: output</h2>
-<div class="doc-table-wrap"><table class="doc-table">
-  <thead><tr><th>Flag</th><th>Default</th><th>Meaning</th></tr></thead>
-  <tbody>
-    <tr><td><code>--format &lt;name&gt;</code></td><td><code>text</code></td><td>What is printed: <code>text</code>, <code>markdown</code>, <code>json</code>, or <code>sarif</code>.</td></tr>
-    <tr><td><code>--out &lt;file&gt;</code></td><td>None</td><td>Also write the JSON report to this file.</td></tr>
-    <tr><td><code>--comment-file &lt;file&gt;</code></td><td>None</td><td>Also write the Markdown report to this file.</td></tr>
-  </tbody>
-</table></div>
-
-<h2><code>stageproof check-pr</code></h2>
-<div class="doc-table-wrap"><table class="doc-table">
-  <thead><tr><th>Flag</th><th>Default</th><th>Meaning</th></tr></thead>
-  <tbody>
-    <tr><td><code>--current-git &lt;ref&gt;</code></td><td><code>origin/main</code></td><td>The branch or commit the pull request will merge into.</td></tr>
-    <tr><td><code>--new-git &lt;ref&gt;</code></td><td><code>HEAD</code></td><td>The end of the pull request branch. It is used to list the changed files. The chart files are read from your working directory.</td></tr>
-    <tr><td><code>--current-k8s</code>, <code>--next-k8s</code>, <code>--api-server</code>, <code>--api-server-dir</code>, <code>--values-proof</code>, <code>--offline</code>, <code>--cluster-facts</code>, <code>--helm-compare</code>, <code>--server-side-apply</code>, <code>--live</code>, <code>--require-rehearsal</code></td><td></td><td>The same as for <code>stageproof check</code>. They apply to every chart, Application, and HelmRelease that is checked.</td></tr>
-    <tr><td><code>--format</code></td><td><code>text</code></td><td>The same as for <code>stageproof check</code>.</td></tr>
-    <tr><td><code>--comment-file &lt;file&gt;</code></td><td>None</td><td>One Markdown file for the whole pull request. With several checks it starts with a summary table.</td></tr>
-    <tr><td><code>--out &lt;file&gt;</code></td><td>None</td><td>One JSON file with <code>verdict</code>, <code>exit_code</code>, and a <code>reports</code> list that holds every report.</td></tr>
-    <tr><td><code>--cluster-name</code>, <code>--timeout</code></td><td>Same as <code>check</code></td><td>Passed through when this command also runs <code>--live</code>.</td></tr>
-  </tbody>
-</table></div>
-<p>Which values files a chart is checked with comes from the <a href="#config">configuration file</a>. See <a href="#values-files">Check each values file of a chart</a>.</p>
-
-<h2><code>stageproof init</code></h2>
-<div class="doc-table-wrap"><table class="doc-table">
-  <thead><tr><th>Flag</th><th>Default</th><th>Meaning</th></tr></thead>
-  <tbody>
-    <tr><td><code>--dir &lt;dir&gt;</code></td><td><code>.</code></td><td>The directory to scan for charts.</td></tr>
-    <tr><td><code>--out &lt;file&gt;</code></td><td><code>.stageproof.yaml</code></td><td>The file to write.</td></tr>
-  </tbody>
-</table></div>
-<p>See <a href="#config">Configuration file</a> for what the file contains.</p>
-
-<h2><code>stageproof comment</code></h2>
-<p>Reads the Markdown file written by <code>--comment-file</code> and posts it on the pull request or merge request. A later run updates the comment that contains the marker. The default marker is <code>&lt;!-- stageproof-comment --&gt;</code>. The command exits 0 when the comment is written. It exits 2 when the file, the token, or the permission is missing. That exit code is not an upgrade verdict. Keep the exit code from <code>check</code> or <code>check-pr</code> and run this command after it. <code>--best-effort</code> exits 0 on HTTP 403.</p>
-<div class="doc-table-wrap"><table class="doc-table">
-  <thead><tr><th>Flag</th><th>Default</th><th>Meaning</th></tr></thead>
-  <tbody>
-    <tr><td><code>--file &lt;file&gt;</code></td><td>Required</td><td>The Markdown file from <code>--comment-file</code>.</td></tr>
-    <tr><td><code>--provider auto|github|gitlab</code></td><td><code>auto</code></td><td><code>auto</code> uses GitHub when <code>GITHUB_ACTIONS</code> is <code>true</code>, and GitLab when <code>GITLAB_CI</code> is <code>true</code>.</td></tr>
-    <tr><td><code>--pr &lt;number&gt;</code></td><td>The Actions event</td><td>GitHub pull request number. Otherwise <code>GITHUB_EVENT_PATH</code> or <code>refs/pull/&lt;number&gt;/merge</code> in <code>GITHUB_REF</code>.</td></tr>
-    <tr><td><code>--mr &lt;iid&gt;</code></td><td><code>CI_MERGE_REQUEST_IID</code></td><td>GitLab merge request iid.</td></tr>
-    <tr><td><code>--repo &lt;owner/name&gt;</code></td><td><code>GITHUB_REPOSITORY</code> or <code>CI_PROJECT_ID</code></td><td>GitHub <code>owner/name</code>, or a GitLab project id or <code>group/project</code> path.</td></tr>
-    <tr><td><code>--marker &lt;text&gt;</code></td><td><code>&lt;!-- stageproof-comment --&gt;</code></td><td>The text that identifies the comment this command updates. One line, at most 200 characters.</td></tr>
-    <tr><td><code>--best-effort</code></td><td>Off</td><td>Exit 0 when the server returns HTTP 403. The default exit is 2, and the message names the missing permission.</td></tr>
-  </tbody>
-</table></div>
-<p>GitHub calls <code>api.github.com</code>, or the host in <code>GITHUB_API_URL</code>. The token is <code>GITHUB_TOKEN</code>. GitLab calls the host in <code>CI_API_V4_URL</code>, or <code>https://gitlab.com/api/v4</code>. The token is <code>STAGEPROOF_GITLAB_TOKEN</code>, then <code>GITLAB_TOKEN</code>, then <code>CI_JOB_TOKEN</code>. A job token is sent as <code>JOB-TOKEN</code>. The others are sent as <code>PRIVATE-TOKEN</code>. The token is not printed. The command does not follow a redirect to another host.</p>
-
-<h2><code>stageproof mcp</code></h2>
-<p>Speaks the Model Context Protocol on stdin and stdout. Logs go to stderr. The process does not open a port.</p>
-<p>The tools are <code>check</code>, <code>check_pr</code>, and <code>explain</code>. <code>check</code> returns the same JSON report as <code>--format json</code>. <code>check_pr</code> returns the combined JSON that <code>check-pr --format json</code> writes. <code>explain</code> returns the rule id, level, title, meaning, and fix. Every path is relative to <code>--root</code>. An absolute path, a path that leaves that directory, or a symlink that points outside it is rejected. <code>live</code>, <code>out</code>, and <code>comment_file</code> are rejected. <code>api_server</code> defaults to <code>off</code>, so a tool call does not download an API server unless the caller sets <code>auto</code> or <code>require</code>. A check uses the same chart, registry, and API server hosts as <code>stageproof check</code>.</p>
-<div class="doc-table-wrap"><table class="doc-table">
-  <thead><tr><th>Flag</th><th>Default</th><th>Meaning</th></tr></thead>
-  <tbody>
-    <tr><td><code>--root &lt;dir&gt;</code></td><td><code>.</code></td><td>The only directory the tools may read. A missing directory exits 2.</td></tr>
-  </tbody>
-</table></div>
-<p>The process exits 0 when the client closes stdin. It exits 2 when <code>--root</code> cannot be read.</p>
-
-<h2>Environment variables</h2>
-<div class="doc-table-wrap"><table class="doc-table">
-  <thead><tr><th>Variable</th><th>Effect</th></tr></thead>
-  <tbody>
-    <tr><td><code>STAGEPROOF_COLOR</code></td><td><code>always</code> turns colored output on. <code>never</code> turns it off.</td></tr>
-    <tr><td><code>NO_COLOR</code></td><td>Any value turns colored output off.</td></tr>
-    <tr><td><code>GITHUB_TOKEN</code></td><td>Token for <code>stageproof comment</code> on GitHub. Sent only to <code>api.github.com</code> or <code>GITHUB_API_URL</code>.</td></tr>
-    <tr><td><code>GITHUB_API_URL</code></td><td>GitHub Enterprise API. The default host is <code>https://api.github.com</code>.</td></tr>
-    <tr><td><code>STAGEPROOF_GITLAB_TOKEN</code>, <code>GITLAB_TOKEN</code>, <code>CI_JOB_TOKEN</code></td><td>Token for <code>stageproof comment</code> on GitLab, in that order. Sent only to the host in <code>CI_API_V4_URL</code>, or to <code>https://gitlab.com/api/v4</code> when that variable is empty.</td></tr>
-  </tbody>
-</table></div>
-<p>Without these variables, output is colored in a terminal and when <code>CI</code> or <code>GITLAB_CI</code> is <code>true</code>.</p>
-
-<h2>Exit codes</h2>
-<div class="doc-table-wrap"><table class="doc-table">
-  <thead><tr><th>Exit code</th><th>Result</th></tr></thead>
-  <tbody>
-    <tr><td><code>0</code></td><td><code>PROVEN</code> or <code>PASSED</code></td></tr>
-    <tr><td><code>1</code></td><td><code>BLOCKED</code></td></tr>
-    <tr><td><code>2</code></td><td><code>NOT CHECKED</code>. Also used when the command line is wrong or a chart cannot be downloaded.</td></tr>
-  </tbody>
-</table></div>
-
-<h2>Older flag names</h2>
-<p>These names from earlier versions still work when <code>--repo</code> is not set. With <code>--repo</code>, <code>--chart</code> is the chart name and <code>--from</code> and <code>--to</code> are versions.</p>
-<div class="doc-table-wrap"><table class="doc-table">
-  <thead><tr><th>Current name</th><th>Older names</th></tr></thead>
-  <tbody>
-    <tr><td><code>--new-chart</code></td><td><code>--to</code>, <code>--chart</code>. Directories, unless <code>--repo</code> is set.</td></tr>
-    <tr><td><code>--current-chart</code></td><td><code>--from</code>, <code>--base-chart</code>. <code>--from</code> is a version when <code>--repo</code> is set.</td></tr>
-    <tr><td><code>--current-git</code></td><td><code>--from-git</code>, <code>--git-base</code></td></tr>
-    <tr><td><code>--base-values</code></td><td><code>--from-values</code></td></tr>
-    <tr><td><code>--current-k8s</code></td><td><code>--current-kubernetes</code>, <code>--target-k8s</code>, <code>--k8s-version</code></td></tr>
-    <tr><td><code>--next-k8s</code></td><td><code>--next-kubernetes</code>, <code>--k8s-next</code></td></tr>
-    <tr><td><code>--server-side-apply</code></td><td><code>--apply-mode ssa</code></td></tr>
-    <tr><td><code>--live</code></td><td><code>--rehearse</code></td></tr>
-    <tr><td><code>--require-rehearsal</code></td><td>none</td></tr>
-    <tr><td><code>--crd-file</code></td><td><code>--crd-bundle</code></td></tr>
-    <tr><td><code>check-pr</code></td><td><code>check-mr</code></td></tr>
-  </tbody>
-</table></div>
-  </template>
-
-  <template data-topic="config" data-group="Reference" data-title="Configuration file">
-<p class="docs-lede">Settings that should apply to every check can go in a file named <code>.stageproof.yaml</code>. The file is optional.</p>
-
-<h2>Where the file goes</h2>
-<p><code>stageproof check</code> reads <code>.stageproof.yaml</code> from the directory in which you run the command. In a repository, put it in the top directory and run Stageproof from there. <code>stageproof check-pr</code> reads that file from <code>--current-git</code>, the branch the pull request merges into. It does not read the copy in the pull request. If the pull request changes the file, the report includes <code>config.changed_in_pr</code>. An ignore added only on the branch does not hide a finding.</p>
-
-<h2>The settings</h2>
-<pre data-kind="file" data-label=".stageproof.yaml">
-currentKubernetes: "1.35"
-nextKubernetes: "1.36"
-serverSideApply: true
-liveTest: false
-crdFiles:
-  - https://github.com/cert-manager/cert-manager/releases/download/v1.16.2/cert-manager.crds.yaml
-charts:
-  - name: webapp
-    path: charts/webapp
-    valuesFiles:
-      - charts/webapp/values-prod.yaml
-      - charts/webapp/values.yaml</pre>
-<div class="doc-table-wrap"><table class="doc-table">
-  <thead><tr><th>Setting</th><th>Meaning</th><th>How file and flag combine</th></tr></thead>
-  <tbody>
-    <tr><td><code>currentKubernetes</code></td><td>The Kubernetes version your cluster runs. Same as <code>--current-k8s</code>.</td><td>The file is used when the flag is not given.</td></tr>
-    <tr><td><code>nextKubernetes</code></td><td>The Kubernetes version you plan to upgrade the cluster to. Same as <code>--next-k8s</code>.</td><td>The file is used when the flag is not given.</td></tr>
-    <tr><td><code>serverSideApply</code></td><td>You deploy with server-side apply. Same as <code>--server-side-apply</code>.</td><td><code>true</code> in the file turns it on. A flag cannot turn it off.</td></tr>
-    <tr><td><code>liveTest</code></td><td>Rehearse every check in a temporary cluster. Same as <code>--live</code>.</td><td><code>true</code> in the file turns it on. A flag cannot turn it off.</td></tr>
-    <tr><td><code>requireRehearsal</code></td><td>A check that was not rehearsed is <code>NOT CHECKED</code> (exit 2) instead of <code>PASSED</code>. Same as <code>--require-rehearsal</code>.</td><td><code>true</code> in the file turns it on. Passing the flag does the same.</td></tr>
-    <tr><td><code>crdFiles</code></td><td>CRDs to install before a live rehearsal. Same as <code>--crd-file</code>.</td><td>The file is used when the flag is not given.</td></tr>
-    <tr><td><code>charts</code></td><td>The values files of each chart. Used by <code>stageproof check-pr</code>. See <a href="#values-files">Check each values file of a chart</a>.</td><td>There is no flag for it. <code>check-pr</code> uses the list on the base ref.</td></tr>
-    <tr><td><code>ignores</code></td><td>A finding that stays in the report and does not make the result <code>BLOCKED</code>. Each entry needs <code>rule</code>, <code>reason</code>, and <code>expires</code> (<code>YYYY-MM-DD</code>, and that date still matches). <code>resource</code> is a glob and matches the <code>resource:</code> line in the text report, not the file name. <code>*</code> matches every resource. <code>chart</code> is an optional glob of the chart name or repo-relative path. Empty matches every chart. The rule is the exact id, not a prefix.</td><td>There is no flag for it. <code>check-pr</code> uses the entries on the base ref. <code>stageproof check</code> reads them from <code>--config</code> or from <code>.stageproof.yaml</code>.</td></tr>
-    <tr><td><code>policy</code></td><td>A rule id or a prefix, mapped to <code>block</code>, <code>warn</code>, or <code>info</code>. The longest match wins. <code>impact.delete</code> matches <code>impact.delete.pvc</code>. A <code>policy</code> map on one <code>charts</code> entry overrides this map for that chart when the prefix is the same length or longer.</td><td>There is no flag for it. <code>check-pr</code> uses the map on the base ref.</td></tr>
-    <tr><td><code>exclude</code></td><td>Path globs <code>check-pr</code> skips. <code>*</code> stays inside one path segment. <code>**</code> crosses segments. A skipped path is printed on stderr and listed in the JSON <code>excluded</code> field.</td><td>There is no flag for it. <code>check-pr</code> uses the list on the base ref.</td></tr>
-    <tr><td><code>smoke</code></td><td>Commands that run in the temporary cluster after the upgrade and before the rollback. Each entry needs <code>name</code> and <code>run</code>. <code>timeout</code> is a Go duration greater than zero. The default is <code>2m</code>.</td><td>There is no flag for it. The commands run only with <code>--live</code>. <code>check-pr</code> uses the list on the base ref.</td></tr>
-  </tbody>
-</table></div>
-<p>Every setting is optional. Leave out the ones you do not need.</p>
-<h2>Run a command in the temporary cluster</h2>
-<p><code>smoke</code> runs only with <code>--live</code>. <code>check-pr</code> uses the list on the base ref. This file makes the rehearsal fail on purpose. The same charts as the passing run above were checked with <code>--cluster-name sp-docs-smoke-fail</code>.</p>
-<pre data-kind="file" data-label=".stageproof.yaml">
-currentKubernetes: "1.33"
-smoke:
-  - name: boom
-    run: echo "smoke boom" &amp;&amp; exit 1
-    timeout: 30s</pre>
-<pre data-kind="cmd">
-stageproof check --api-server off --current-chart ./webapp-1.0.0 --new-chart ./webapp-1.1.0 --live --cluster-name sp-docs-smoke-fail --timeout 90s</pre>
-<pre data-kind="out">
-!  kind cluster sp-docs-smoke-fail
-stageproof  BLOCKED  exit 1
-compare  ./webapp-1.0.0 -> ./webapp-1.1.0
-k8s  1.33  ·  checked: files, live cluster
-
-  ✓ PASS  helm template            rendered 1 Kubernetes object cleanly
-  ✓ PASS  values.yaml AST          no custom -f overlay passed (default chart values verified)
-  ✓ PASS  image tags               no new or changed image
-  ✓ PASS  impact                   Compared rendered objects. The API server did not run, so a default the server adds is not in this comparison.
-  ✓ PASS  k8s 1.33 compatibility   0 removed APIs or selector breaks on K8s 1.33
-  ✓ PASS  kind cluster boot        isolated cluster `sp-docs-smoke-fail` ready on Kubernetes v1.33.12
-  ✓ PASS  baseline install         baseline revision 1 healthy in 4.2s
-  ✓ PASS  in-place helm upgrade    empty cluster upgraded in 200ms, 0 restarts. No existing data was in this cluster.
-  ✕ FAIL  smoke: boom              smoke boom
-  ✓ PASS  rollback rehearsal       reverted cleanly to revision 1 in 100ms after a failed smoke test
-
-  ERROR  live.smoke_failed
-         sp-trial-553199/sp-rel
-         Smoke test `boom` failed.
-         smoke boom
-
-verdict  BLOCKED (exit 1)  · 34149ms · 0 AI calls</pre>
-<h2>Ignore a finding</h2>
-<p>An ignore keeps the finding on the page and stops it from making the result <code>BLOCKED</code>. This file ignores the dropped key in the dropped-key fixture. The command exits 0. The finding is still printed.</p>
-<pre data-kind="file" data-label=".stageproof.yaml">
-ignores:
-  - rule: helm.values.silently_dropped
-    resource: "*"
-    reason: "The chart renamed this key."
-    expires: "2099-01-01"</pre>
-<pre data-kind="cmd">
-stageproof check \
-  --current-chart testdata/dropped/base \
-  --new-chart testdata/dropped/head \
-  -f testdata/dropped/values.yaml \
-  --current-k8s 1.33 \
-  --api-server off</pre>
-<pre data-kind="out">
-!  NOT TESTED LIVE. This job did not rehearse the upgrade. The files were checked. The upgrade itself was not.
-stageproof  PASSED  exit 0
-compare  testdata/dropped/base -> testdata/dropped/head
-values  testdata/dropped/values.yaml
-k8s  1.33  ·  checked: files
-
-Values
-  ERROR  Values key `message` was consumed in baseline chart but is silently ignored in upgraded chart. Ignored until 2099-01-01: The chart renamed this key.
-
-Restarts
-  INFO  The pod template of Deployment/default/demo changed at spec.template.spec.containers[name=app].args[0]. The pods will restart. A restart is normal for an upgrade.
-
-  ✓ PASS  helm template            rendered 1 Kubernetes object cleanly
-  ✕ FAIL  values.yaml AST          2 keys: 1 proven by rendering, 1 read in templates
-  ✓ PASS  image tags               no new or changed image
-  ✓ PASS  impact                   Compared rendered objects. The API server did not run, so a default the server adds is not in this comparison.
-  ✓ PASS  k8s 1.33 compatibility   0 removed APIs or selector breaks on K8s 1.33
-
-  ERROR  helm.values.silently_dropped
-         testdata/dropped/values.yaml  resource: message
-         Values key `message` was consumed in baseline chart but is silently ignored in upgraded chart.
-         ignored until 2099-01-01: The chart renamed this key.
-  INFO  impact.restart
-         resource: Deployment/default/demo
-         The pod template of Deployment/default/demo changed at spec.template.spec.containers[name=app].args[0]. The pods will restart. A restart is normal for an upgrade.
-
-verdict  PASSED (exit 0)  · 232ms · 0 AI calls
-</pre>
-
-
-<h2>Create a starter file</h2>
-<p>Run this in the top directory of the repository.</p>
-<pre data-kind="cmd">
-stageproof init</pre>
-<pre data-kind="out">
-Wrote .stageproof.yaml (discovered 2 Helm charts, currentKubernetes=1.33, nextKubernetes=1.34)</pre>
-<p>The command finds every chart in the repository and the values files next to it, and writes them to <code>.stageproof.yaml</code>:</p>
-<pre data-kind="file" data-label=".stageproof.yaml written by stageproof init">
-# Written by `stageproof init`. Settings for `stageproof check` and `stageproof check-pr`.
-currentKubernetes: "1.33"
-nextKubernetes: "1.34"
-liveTest: false
-charts:
-    - name: billing
-      path: charts/billing
-      valuesFiles:
-        - charts/billing/values.yaml
-    - name: webapp
-      path: charts/webapp
-      valuesFiles:
-        - charts/webapp/values-prod.yaml
-        - charts/webapp/values.yaml</pre>
-<p>The two Kubernetes versions are placeholders. Change <code>currentKubernetes</code> to the version your cluster runs, and <code>nextKubernetes</code> to the version you plan to move to, or delete that line.</p>
-<p>Subcharts inside a chart's own <code>charts</code> directory are not listed. They are checked as part of their parent chart.</p>
-<p>A chart whose version lives in another file, rather than in an Application manifest, is listed under <code>applications</code>. <code>versionFrom.regex</code> must capture the version. <code>templatePlaceholders</code> replaces <code>${...}</code> tokens. A token left in the chart repository, name, or version makes the result <code>NOT CHECKED</code> and names the token. A token left anywhere else is replaced with <code>stageproof-placeholder</code>, and the report says a placeholder was used.</p>
-  </template>
-
-  <template data-topic="findings" data-group="Reference" data-title="Findings">
-<p class="docs-lede">Every rule that can appear in a report, what it means, and what to do about it. An <code>ERROR</code> makes the result <code>BLOCKED</code>. A <code>WARN</code> does not change the result. <code>stageproof explain</code> prints the same text for one rule.</p>
-<pre data-kind="cmd">
-stageproof explain helm.values.silently_dropped</pre>
-<pre data-kind="out">
-helm.values.silently_dropped
-A values key no longer has an effect
-ERROR
-
-A key in your values file was used by the current chart and has no effect in the new chart. proof is render when two renders showed that, and templates when the reader decided. When you check a chart on its own, it means the chart does not use the key at all. The message does not print your value.
-
-What to do
-Rename the key to what the new chart uses, or remove it.</pre>
-<p>An id that is not a rule exits 2 and prints <code>error: no rule "not.a.rule"</code>.</p>
-
-<h2>Values</h2>
-<!-- rules:values -->
-<div class="doc-table-wrap"><table class="doc-table">
-  <thead><tr><th>Rule</th><th>Level</th><th>Meaning</th><th>What to do</th></tr></thead>
-  <tbody>
-    <tr><td><code>helm.values.silently_dropped</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>A key in your values file was used by the current chart and has no effect in the new chart. <code>proof</code> is <code>render</code> when two renders showed that, and <code>templates</code> when the reader decided. When you check a chart on its own, it means the chart does not use the key at all. The message does not print your value.</td><td>Rename the key to what the new chart uses, or remove it.</td></tr>
-    <tr><td><code>helm.values.renamed</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A key that exists only in the new chart changes the same rendered fields as a dropped key. <code>verified</code> is true only when that effect matches. A similar name with a different effect stays false. The message names both keys and does not print your value.</td><td>Move the value to the key the report names when <code>verified</code> is true. Read the chart when it is false.</td></tr>
-    <tr><td><code>helm.values.default_changed</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A chart default you do not set changed, and rendering the new chart with the old default changes the objects. The message names the chart defaults. It does not print your values.</td><td>Set the key if you depended on the old default. With more than eight changes, re-run with <code>--values-proof full</code> for one line per key.</td></tr>
-    <tr><td><code>helm.values.preexisting_orphan</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A key in your values file is not used by the current chart and not by the new one.</td><td>Remove the key when convenient. The upgrade did not cause this.</td></tr>
-    <tr><td><code>helm.values.new_required_unset</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>The new chart requires a value that the current chart did not require, and you do not set it. A <code>required</code> call inside an <code>if</code> or an <code>else</code> is not this rule. The message does not include your values.</td><td>Set the value in your values file or with <code>--set</code>.</td></tr>
-    <tr><td><code>helm.values.parse_error</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>A values file or a chart could not be read.</td><td>Fix the file that the message names.</td></tr>
-  </tbody>
-</table></div>
-<!-- /rules:values -->
-<p>A value that the current chart already required, and that you set at deploy time and not in a file, does not block the check. Stageproof fills in a placeholder for it and reports that on a <code>WARN</code> line named <code>required values shim</code>.</p>
-
-<h2>Rendering</h2>
-<!-- rules:rendering -->
-<div class="doc-table-wrap"><table class="doc-table">
-  <thead><tr><th>Rule</th><th>Level</th><th>Meaning</th><th>What to do</th></tr></thead>
-  <tbody>
-    <tr><td><code>helm.template.render_failed</code></td><td><span class="verdict-badge bad">ERROR</span></td><td><code>helm template</code> failed on the new chart with your values.</td><td>Read the Helm error in the report and fix the chart or the values.</td></tr>
-    <tr><td><code>helm.template.invalid_yaml</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>The new chart rendered, and the output is not valid YAML.</td><td>Fix the template that produces the invalid output.</td></tr>
-    <tr><td><code>helm.template.upgrade_fallback</code></td><td><span class="verdict-badge warn">WARN</span></td><td>Rendering the new chart with <code>--is-upgrade</code> failed (often because a template expects an existing cluster secret during upgrade), while install-mode rendering succeeded. Stageproof continued using the install-mode render.</td><td>Pass the values that upgrade-mode templates require if you want the check to exercise <code>.Release.IsUpgrade</code> branches.</td></tr>
-    <tr><td><code>manifest.invalid_yaml</code></td><td><span class="verdict-badge bad">ERROR</span></td><td><code>--before</code> or <code>--after</code> could not be read. The path is missing, the file is not <code>.yaml</code> or <code>.yml</code>, the directory has none of those files, or the YAML does not parse.</td><td>Point both flags at rendered manifests and fix the file named in the report.</td></tr>
-  </tbody>
-</table></div>
-<!-- /rules:rendering -->
-
-<h2>What changed between the two charts</h2>
-<p>These are warnings. The result stays <code>PASSED</code> when nothing else is blocked. They name the change. They do not decide that the project forbids it. A new or changed image tag is asked of its registry by the image tags check, which is a separate line.</p>
-<!-- rules:changes -->
-<div class="doc-table-wrap"><table class="doc-table">
-  <thead><tr><th>Rule</th><th>Level</th><th>Meaning</th><th>What to do</th></tr></thead>
-  <tbody>
-    <tr><td><code>helm.release.version_span</code></td><td><span class="verdict-badge warn">WARN</span></td><td>The chart version skips more than one minor version, or moves to a new major version.</td><td>Read that project's upgrade notes before merging.</td></tr>
-    <tr><td><code>helm.release.app_version_changed</code></td><td><span class="verdict-badge warn">WARN</span></td><td><code>appVersion</code> in <code>Chart.yaml</code> changed. The image the chart runs often changes with it.</td><td>Confirm the application version is the one you meant to run.</td></tr>
-    <tr><td><code>helm.image.changed</code></td><td><span class="verdict-badge warn">WARN</span></td><td>An image in the render changed. That includes a container image, an <code>image</code> field on a custom resource, and an image passed as a container argument. A tag that only gains or loses a leading <code>v</code> is named. This warning does not itself ask the registry.</td><td>Read the image tags line for whether the new tag exists.</td></tr>
-    <tr><td><code>helm.operator.existing_custom_resources</code></td><td><span class="verdict-badge warn">WARN</span></td><td>The chart ships custom resource definitions and the application it runs is changing. Existing custom resources are not in this check.</td><td>Plan the upgrade of the objects that already exist. A rehearsal uses an empty cluster.</td></tr>
-    <tr><td><code>helm.operator.documented_upgrade_behavior</code></td><td><span class="verdict-badge warn">WARN</span></td><td>The chart uses a custom resource group whose project documents an upgrade effect. The note and the source URL come from <code>internal/knowledge/operators.yaml</code>. <code>helm.operator.primary_restart</code> is the same note for one release.</td><td>Read the source named in the report. A rehearsal uses an empty cluster.</td></tr>
-    <tr><td><code>helm.operator.primary_restart</code></td><td><span class="verdict-badge warn">WARN</span></td><td>The same note as <code>helm.operator.documented_upgrade_behavior</code>, emitted again under the alias stored for that operator. The message and the source URL are the same. The alias is not a second kind of failure.</td><td>Read the source named in the report. A rehearsal uses an empty cluster.</td></tr>
-    <tr><td><code>helm.config.placeholder_used</code></td><td><span class="verdict-badge slate">INFO</span></td><td>A <code>${...}</code> token outside the chart repository, name, or version had no entry in <code>templatePlaceholders</code>. It was replaced with <code>stageproof-placeholder</code>.</td><td>Add the token to <code>templatePlaceholders</code> when the real value matters.</td></tr>
-    <tr><td><code>helm.config.unresolved_placeholder</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A <code>${...}</code> token is still in the chart repository, name, or version. The result is <code>NOT CHECKED</code> and the report names the token.</td><td>Set that token in <code>templatePlaceholders</code>.</td></tr>
-    <tr><td><code>helm.dependency.not_updated</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A <code>Chart.yaml</code> dependency constraint changed, and the packaged chart under <code>charts/</code> did not.</td><td>Run <code>helm dependency update</code> so the render uses the new chart.</td></tr>
-    <tr><td><code>config.changed_in_pr</code></td><td><span class="verdict-badge warn">WARN</span></td><td>check-pr reads .stageproof.yaml from the base ref. A change in the pull request does not change ignores, policy, or the other settings for this check. The finding names the file and does not print the file.</td><td>Review that change on its own. An ignore added only in the pull request does not hide a finding.</td></tr>
-    <tr><td><code>config.ignore_expired</code></td><td><span class="verdict-badge warn">WARN</span></td><td>An ignore whose expires date is before today no longer matches. The finding it named is reported as usual. The warning names the rule and the resource pattern.</td><td>Remove the entry, or set a new expires date in the file on the base branch.</td></tr>
-    <tr><td><code>flux.values.unreadable</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A <code>valuesFrom</code> ConfigMap or Secret is not a file in this repository, its key is missing, or the Secret is encrypted. The chart is still rendered. The result stays <code>PASSED</code>, including after a rehearsal. The report names the reference and does not print the value.</td><td>Commit the object this HelmRelease names, or set <code>optional: true</code> when a missing object should be skipped. A missing key is still named.</td></tr>
-  </tbody>
-</table></div>
-<!-- /rules:changes -->
-
-<h2>Image tags</h2>
-<p>For each image that is new or whose reference changed, Stageproof sends HTTP <code>HEAD</code> to the registry named in that reference. It does not download layers. A manifest list is fetched only to see whether <code>linux/amd64</code> is present. One request waits 5 seconds. The whole check waits 20 seconds. At most four requests run at once for one registry host. <code>--offline</code> sends nothing. It does not change <code>--api-server</code>. An unchanged tag is not asked.</p>
-<p>This run compared the missing-tag incident charts with <code>--api-server off</code>:</p>
-<pre data-kind="cmd">
-stageproof check --api-server off --current-chart corpus/incidents/image-tag-missing/before --new-chart corpus/incidents/image-tag-missing/after --current-k8s 1.35</pre>
-<pre data-kind="out">
-stageproof  BLOCKED  exit 1
-compare  corpus/incidents/image-tag-missing/before -> corpus/incidents/image-tag-missing/after
-k8s  1.35  ·  checked: files
-
-Restarts
-  INFO  The pod template of Deployment/default/demo changed at spec.template.spec.containers[name=app].image. The pods will restart. A restart is normal for an upgrade.
-
-  ✓ PASS  helm template            rendered 1 Kubernetes object cleanly
-  ✓ PASS  values.yaml AST          no custom -f overlay passed (default chart values verified)
-  ! WARN  upgrade signals          1 named change
-  ✕ FAIL  image tags               a new or changed image tag was not found, or it lacks the required platform
-  ✓ PASS  impact                   Compared rendered objects. The API server did not run, so a default the server adds is not in this comparison.
-  ✓ PASS  k8s 1.35 compatibility   0 removed APIs or selector breaks on K8s 1.35
-
-  INFO  impact.restart
-         resource: Deployment/default/demo
-         The pod template of Deployment/default/demo changed at spec.template.spec.containers[name=app].image. The pods will restart. A restart is normal for an upgrade.
-  WARN  helm.image.changed
-         1 container image changed. Deployment/default/demo.template.spec.containers[0] app container moves from nginx:1.27-alpine to public.ecr.aws/docker/library/nginx:stageproof-no-such-tag.
-         The render names a different image, including images on custom resources and images passed as container arguments. Whether that tag exists is a separate check.
-  INFO  supply.image.moved
-         resource: Deployment/default/demo.template.spec.containers[0] app
-         Image repository changed from `index.docker.io/library/nginx` to `public.ecr.aws/docker/library/nginx`.
-         The registry or the repository is different. The tag check still asks the new repository.
-  ERROR  supply.image.not_found
-         resource: Deployment/default/demo.template.spec.containers[0] app
-         Image `public.ecr.aws/docker/library/nginx:stageproof-no-such-tag` was not found.
-         The registry answered that this tag or digest is not there.
-
-verdict  BLOCKED (exit 1)  · 895ms · 0 AI calls
-</pre>
-<!-- rules:images -->
-<div class="doc-table-wrap"><table class="doc-table">
-  <thead><tr><th>Rule</th><th>Level</th><th>Meaning</th><th>What to do</th></tr></thead>
-  <tbody>
-    <tr><td><code>supply.image.not_found</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>The registry answered that the tag or digest is not there.</td><td>Use a tag the registry has, or remove the reference.</td></tr>
-    <tr><td><code>supply.image.platform_missing</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>The tag is a manifest list and it has no <code>linux/amd64</code> manifest.</td><td>Publish that platform, or change the tag.</td></tr>
-    <tr><td><code>supply.image.unverifiable</code></td><td><span class="verdict-badge slate">INFO</span></td><td>The registry returned 401 or 403. A private image and a missing image can look the same.</td><td>Run where registry credentials are available, or pass <code>--offline</code> when this registry should not be asked.</td></tr>
-    <tr><td><code>supply.registry_unreachable</code></td><td><span class="verdict-badge slate">INFO</span></td><td>The request timed out, or the registry returned a rate limit or a server error.</td><td>Run the check again. This is not proof that the tag is missing.</td></tr>
-    <tr><td><code>supply.image.moved</code></td><td><span class="verdict-badge slate">INFO</span></td><td>The registry or the repository changed. The message names both repositories.</td><td>Confirm the new repository is the one you meant.</td></tr>
-    <tr><td><code>supply.chart.deprecated</code></td><td><span class="verdict-badge warn">WARN</span></td><td>The new chart's <code>Chart.yaml</code> sets <code>deprecated: true</code>.</td><td>Read the chart's notes before staying on it.</td></tr>
-  </tbody>
-</table></div>
-<!-- /rules:images -->
-<p>Argo CD <code>helm.parameters</code> and <code>--set</code> are written into a values file named <code>helm.parameters</code> before the values check. A parameter key the new chart no longer reads is <code>helm.values.silently_dropped</code>.</p>
-
-<h2>Helm 4</h2>
-<p>These compare the chart with Helm 4.</p>
-<!-- rules:helm4 -->
-<div class="doc-table-wrap"><table class="doc-table">
-  <thead><tr><th>Rule</th><th>Level</th><th>Meaning</th><th>What to do</th></tr></thead>
-  <tbody>
-    <tr><td><code>helm4.chart_v3</code></td><td><span class="verdict-badge warn">WARN</span></td><td>The new chart's <code>Chart.yaml</code> <code>apiVersion</code> is <code>v3</code>. Charts v3 are experimental.</td><td>Keep <code>apiVersion: v2</code> until you mean to use the experimental format. See <a href="#helm4">Moving to Helm 4</a>.</td></tr>
-    <tr><td><code>helm4.render_differs</code></td><td><span class="verdict-badge warn">WARN</span></td><td><code>--helm-compare</code> rendered different objects. The message names the objects and paths. A field that changes between two renders of the same binary is ignored.</td><td>Read the path. The report does not print the value.</td></tr>
-    <tr><td><code>helm4.render_failed</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>One of the two helm binaries could not render the chart.</td><td>Read the helm error in the report. Fix the chart, or stay on the helm that rendered it.</td></tr>
-  </tbody>
-</table></div>
-<!-- /rules:helm4 -->
-
-<h2>Kubernetes</h2>
-<!-- rules:kubernetes -->
-<div class="doc-table-wrap"><table class="doc-table">
-  <thead><tr><th>Rule</th><th>Level</th><th>Meaning</th><th>What to do</th></tr></thead>
-  <tbody>
-    <tr><td><code>k8s.api.removed</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>A resource uses an API version that the Kubernetes version in <code>--current-k8s</code> has removed. Charts are rendered with the target minor's served API kinds so capability-gated templates select the current version. When a template guards on <code>.Capabilities.APIVersions</code> for a legacy API version that <code>helm template</code> keeps in its default list, the finding is downgraded to a warning.</td><td>Move the resource to the API version named in the report.</td></tr>
-    <tr><td><code>k8s.api.eol_blocker</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A resource uses an API version that works today and is removed in the version in <code>--next-k8s</code>.</td><td>Migrate the resource before you upgrade the cluster.</td></tr>
-    <tr><td><code>k8s.api.deprecated</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A resource uses an API version that is deprecated on the version in <code>--current-k8s</code>.</td><td>Plan the migration. The report names the version in which the API is removed.</td></tr>
-    <tr><td><code>k8s.upgrade.immutable_selector_changed</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>The label selector of a Deployment, StatefulSet, or DaemonSet differs between the current and the new chart. Kubernetes does not allow that change on an existing workload.</td><td>Keep the selector as it was, or plan to delete and recreate the workload.</td></tr>
-    <tr><td><code>k8s.apply.immutable_field</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>The local API server rejected an update, or the rendered objects show a non-hook Job whose pod template changed. The report names the field. A strategy change that leaves rollingUpdate set, or that switches to RollingUpdate without maxUnavailable or maxSurge, is explained as that conflict. A Job pod template and a StatefulSet <code>volumeClaimTemplates</code> change are this rule. A Helm hook is dry-run as a create, not as an update. When a template names an object dynamically with <code>.Release.Revision</code>, the finding is downgraded to a warning because <code>helm template</code> always renders revision 1.</td><td>Keep the field, or plan to delete and recreate the object. On <code>--next-k8s</code> the same rejection is a warning.</td></tr>
-    <tr><td><code>k8s.apply.unknown_field</code></td><td><span class="verdict-badge warn">WARN</span></td><td>The object has a field the schema does not declare. Helm 3 drops it and the upgrade succeeds. A new Helm 4 install uses server-side apply and rejects it, and so does <code>--server-side-apply</code>. Those two cases are <code>ERROR</code>. An upgrade of a release Helm 3 created stays a warning.</td><td>Remove the field, or keep it only if your apply path drops unknown fields.</td></tr>
-    <tr><td><code>k8s.apply.invalid</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>The API server rejected the object. An unsupported enum value is this rule. The report names the field and the constraint. It does not print the rejected value. On <code>--next-k8s</code> this is a warning.</td><td>Change the object so that Kubernetes version accepts it.</td></tr>
-    <tr><td><code>crd.existing_object_invalid</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>An object from the current chart does not match the new CRD schema. The same rule covers a storage version that was removed, and a field an existing custom resource uses when that field was removed, changed type, became required, or lost an enum value. The API server can also emit this rule.</td><td>Keep the stored object valid, or plan a migration before the upgrade.</td></tr>
-    <tr><td><code>k8s.apply.not_exercised</code></td><td><span class="verdict-badge slate">INFO</span></td><td>A webhook configuration, an APIService, or an object the server could not judge was not sent. Sending a webhook configuration would make later requests fail.</td><td>Nothing, unless you needed that object judged. It is not a failure.</td></tr>
-    <tr><td><code>k8s.crd.oversized_annotation_limit</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A CRD in the chart is larger than 256 KiB.</td><td>See <a href="#large-crds">Large CRDs and server-side apply</a>.</td></tr>
-  </tbody>
-</table></div>
-<!-- /rules:kubernetes -->
-
-<h2>Impact</h2>
-<p>These compare the current objects with the new ones. Lists of containers, env, ports, and volumes are matched by name. RBAC rules are compared as a set. When the API server returned a stored form for both sides, that form is what is compared. Otherwise the check says it used the rendered objects.</p>
-<!-- rules:impact -->
-<div class="doc-table-wrap"><table class="doc-table">
-  <thead><tr><th>Rule</th><th>Level</th><th>Meaning</th><th>What to do</th></tr></thead>
-  <tbody>
-    <tr><td><code>impact.delete.crd</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>A templated custom resource definition is in the current chart and not in the new one. Helm deletes it, and Kubernetes then deletes every object of that kind. An object with <code>helm.sh/resource-policy: keep</code> is not this rule.</td><td>Keep rendering the CRD, or move the objects before the upgrade.</td></tr>
-    <tr><td><code>impact.delete.pvc</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>A PersistentVolumeClaim is dropped. The data on that claim goes with it. The keep annotation suppresses this.</td><td>Keep the claim in the chart, or copy the data first.</td></tr>
-    <tr><td><code>impact.delete.namespace</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>A Namespace is dropped. Every object in it is deleted with it. The keep annotation suppresses this.</td><td>Keep the namespace in the chart.</td></tr>
-    <tr><td><code>impact.delete.statefulset</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>A StatefulSet is dropped and <code>persistentVolumeClaimRetentionPolicy.whenDeleted</code> is <code>Delete</code>, so its claims are deleted too. When that field is not <code>Delete</code>, the same rule is a warning.</td><td>Keep the StatefulSet, or accept that its claims will be deleted.</td></tr>
-    <tr><td><code>impact.delete</code></td><td><span class="verdict-badge warn">WARN</span></td><td>Other objects the new chart does not render. When a near-identical object is created under a new name, the message starts with <code>replaced: delete then create</code>. An object with <code>helm.sh/hook</code> is not listed, and it is not <code>impact.restart</code>.</td><td>Confirm the objects are meant to go.</td></tr>
-    <tr><td><code>crd.scope_changed</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>A custom resource definition changed from namespaced to cluster scope, or the other way around.</td><td>Do not change scope on a CRD that already has objects.</td></tr>
-    <tr><td><code>crd.schema.incompatible</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A field was removed, changed type, became required, or lost an enum value, and no current object of that version uses it. A newly required field the object already sets, and an enum value that is still allowed, stay here. It is <code>crd.existing_object_invalid</code> when a current object of that version is missing a new required field, keeps a removed enum value, or uses another broken field. Each such object is named.</td><td>Read the field the report names before you upgrade.</td></tr>
-    <tr><td><code>crd.not_upgraded_by_helm</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>A CRD under <code>crds/</code> changed in a way the new schema will not accept. Plain Helm does not upgrade CRDs in that directory. Argo CD with <code>skipCrds: true</code> uses this same rule. A new file, a removed file, or a compatible edit is a warning.</td><td>Apply that CRD yourself before the upgrade, or keep the schema compatible.</td></tr>
-    <tr><td><code>crd.argocd_renders_crds</code></td><td><span class="verdict-badge warn">WARN</span></td><td>An Argo CD check. <code>spec.source.helm.skipCrds: false</code> means Argo CD renders with <code>helm template</code> and applies CRDs in <code>crds/</code>. When the field is absent, the warning says the input does not say. <code>skipCrds: true</code> is <code>crd.not_upgraded_by_helm</code> instead.</td><td>Set <code>skipCrds</code> to match the Application. An incompatible CRD with <code>skipCrds: true</code> has to be applied before the upgrade.</td></tr>
-    <tr><td><code>crd.flux_upgrade_crds</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A Flux HelmRelease. <code>spec.upgrade.crds</code> omitted or <code>Skip</code> means CRDs under <code>crds/</code> are neither installed nor upgraded. An incompatible change is <code>ERROR</code>. <code>Create</code> installs a new CRD and leaves an existing one. <code>CreateReplace</code> is info, and the schema is compared. The helm-controller type comment says the upgrade default is Skip. The user guide lists Create for both install and upgrade. This check follows the type comment.</td><td>Set <code>upgrade.crds</code> to match the HelmRelease. <code>CreateReplace</code> updates an existing CRD and does not delete it.</td></tr>
-    <tr><td><code>impact.privilege.rbac</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A Role or ClusterRole gained rules. Wildcards, a cluster-wide secrets read, <code>escalate</code>, <code>bind</code>, <code>impersonate</code>, and <code>pods/exec</code> are named when present. Any new rule is a warning.</td><td>Confirm the new verbs are intended.</td></tr>
-    <tr><td><code>impact.privilege.binding</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A new binding to <code>cluster-admin</code>, or a new subject on a binding that already points at <code>cluster-admin</code>.</td><td>Confirm who gained that access.</td></tr>
-    <tr><td><code>impact.privilege.securitycontext</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A pod or container security context became weaker, including when the whole block is removed: privileged, privilege escalation, running as root, a writable root filesystem, or a capability that was added or no longer dropped.</td><td>Keep the stricter context unless the process needs the new right.</td></tr>
-    <tr><td><code>impact.privilege.hostpath</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A new hostPath volume, named by the volume name. The path is not printed.</td><td>Confirm the workload should see that host path.</td></tr>
-    <tr><td><code>impact.privilege.webhook</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A new admission webhook with <code>failurePolicy: Fail</code>, or an empty failure policy, and no namespace selector.</td><td>Add a namespace selector, or accept that a webhook outage fails every request.</td></tr>
-    <tr><td><code>impact.privilege.conversion</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A CRD <code>conversion.strategy</code> became <code>Webhook</code>.</td><td>The conversion service has to be up before objects of that kind are read.</td></tr>
-    <tr><td><code>impact.exposure.service</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A Service type moved to <code>LoadBalancer</code> or <code>NodePort</code>.</td><td>Confirm the Service should be reachable from outside the cluster.</td></tr>
-    <tr><td><code>impact.exposure.route</code></td><td><span class="verdict-badge warn">WARN</span></td><td>An Ingress, Gateway, HTTPRoute, GRPCRoute, or TLSRoute gained a host.</td><td>Confirm the host should be published.</td></tr>
-    <tr><td><code>impact.exposure.networkpolicy</code></td><td><span class="verdict-badge warn">WARN</span></td><td>A NetworkPolicy was removed or opened to all. A removed policy is not also listed under <code>impact.delete</code>.</td><td>Keep the policy, or accept the wider access.</td></tr>
-    <tr><td><code>impact.exposure.host</code></td><td><span class="verdict-badge warn">WARN</span></td><td><code>hostNetwork</code> or a <code>hostPort</code> was added.</td><td>Confirm the pod should use the host network.</td></tr>
-    <tr><td><code>impact.restart</code></td><td><span class="verdict-badge slate">INFO</span></td><td>A pod template changed. The report names the field. A restart is normal for an upgrade.</td><td>Nothing, unless the field is not the change you expected.</td></tr>
-    <tr><td><code>impact.capacity.replicas</code></td><td><span class="verdict-badge slate">INFO</span></td><td>Replicas went down. The numbers are not printed.</td><td>Confirm the smaller count is intended.</td></tr>
-    <tr><td><code>impact.capacity.requests</code></td><td><span class="verdict-badge slate">INFO</span></td><td>A cpu or memory request went up. The quantities are not printed.</td><td>Confirm the cluster has the extra capacity.</td></tr>
-    <tr><td><code>impact.capacity.pdb</code></td><td><span class="verdict-badge slate">INFO</span></td><td><code>minAvailable</code> or <code>maxUnavailable</code> changed. The report names the field.</td><td>Confirm disruptions are still allowed during the upgrade.</td></tr>
-    <tr><td><code>impact.capacity.hpa</code></td><td><span class="verdict-badge slate">INFO</span></td><td><code>minReplicas</code> or <code>maxReplicas</code> changed. The report names the field.</td><td>Confirm the new bounds.</td></tr>
-  </tbody>
-</table></div>
-<!-- /rules:impact -->
-
-<h2>Live rehearsal</h2>
-<p>These appear only with <code>--live</code>.</p>
-<!-- rules:live -->
-<div class="doc-table-wrap"><table class="doc-table">
-  <thead><tr><th>Rule</th><th>Level</th><th>Meaning</th><th>What to do</th></tr></thead>
-  <tbody>
-    <tr><td><code>helm.runtime.upgrade_failed</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>The current chart was healthy, and <code>helm upgrade</code> to the new chart failed.</td><td>Read the helm error in the report. The current release was healthy before this step.</td></tr>
-    <tr><td><code>helm.runtime.pod_restarts</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>The upgrade finished, and afterwards a pod was not ready or a container had restarted.</td><td>Read which pod the report names. The upgrade command itself had already finished.</td></tr>
-    <tr><td><code>helm.runtime.rollback_failed</code></td><td><span class="verdict-badge bad">ERROR</span></td><td><code>helm rollback</code> to the first revision failed.</td><td>Read the helm error in the report. The rollback to the first revision did not finish.</td></tr>
-    <tr><td><code>helm.runtime.helm_test_failed</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>The chart's <code>helm test</code> hooks failed after the upgrade. Only with <code>--helm-test</code>.</td><td>Read the hook output in the report. This rule is recorded only when <code>--helm-test</code> is set.</td></tr>
-    <tr><td><code>live.smoke_failed</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>A command from <code>smoke</code> in the base <code>.stageproof.yaml</code> failed or timed out after the upgrade and before the rollback. The message names the test. The detail is the end of its output, with your values removed. <code>check-pr</code> does not run a <code>smoke</code> entry added only in the pull request.</td><td>Read the output in the report. The command runs in the temporary cluster, with <code>STAGEPROOF_NAMESPACE</code> and <code>STAGEPROOF_RELEASE</code> set.</td></tr>
-    <tr><td><code>helm.crd.upgrade_failed</code></td><td><span class="verdict-badge bad">ERROR</span></td><td>The CRDs in the new chart's <code>crds</code> directory could not be applied to the cluster.</td><td>Read the apply error in the report. Those CRDs were not accepted.</td></tr>
-  </tbody>
-</table></div>
-<!-- /rules:live -->
-
-<h2>When a live rehearsal does not finish</h2>
-<p>A check you run without <code>--live</code> does not warn about that. The result is <code>PASSED</code> and the report says <code>checked: files</code>. These reasons appear only when <code>--live</code> was set and the rehearsal stopped before it could judge the upgrade. The result stays <code>PASSED</code> unless you also set <code>--require-rehearsal</code>, which makes it <code>NOT CHECKED</code>.</p>
-<div class="doc-table-wrap"><table class="doc-table">
-  <thead><tr><th>Reason</th><th>Meaning</th><th>What to do</th></tr></thead>
-  <tbody>
-    <tr><td><code>rehearsal_required</code></td><td><code>--require-rehearsal</code> is set and no rehearsal ran.</td><td>Add <code>--live</code>, or remove the requirement.</td></tr>
-    <tr><td><code>missing_external_crds</code></td><td>The chart needs a CRD that Stageproof could not install.</td><td>Pass the CRD with <code>--crd-file</code>.</td></tr>
-    <tr><td><code>baseline_requires_external_dependency</code></td><td>The current chart cannot start in an empty cluster, because it needs something from outside it.</td><td>Check with values that work in an empty cluster, for example a public image and no external database.</td></tr>
-    <tr><td><code>head_requires_external_dependency</code></td><td>The same, when you check a new chart on its own.</td><td>The same.</td></tr>
-  </tbody>
-</table></div>
-  </template>
-
-  <template data-topic="limits" data-group="Reference" data-title="Scope and limits">
-<p class="docs-lede">What the source on main covers, what it leaves out, and where a passing result says less than you might expect. The released binary is v0.5.4.</p>
-
-<h2>What is not supported</h2>
-<div class="doc-table-wrap"><table class="doc-table">
-  <thead><tr><th>Not supported</th><th>What that means for you</th></tr></thead>
-  <tbody>
-    <tr><td>Terraform providers and modules</td><td>A change to a provider version or a module version is not checked.</td></tr>
-    <tr><td>Container image contents</td><td>Stageproof does not inspect image layers. A new or changed tag is asked of its registry. A new image is started only in the <a href="#live">live rehearsal</a>.</td></tr>
-    <tr><td>Kustomize and Helmfile</td><td>These files are ignored. A loose manifest is ignored by <code>check-pr</code>. Two rendered trees can be compared with <a href="#manifests"><code>--before</code> and <code>--after</code></a>.</td></tr>
-    <tr><td>A Flux HelmRelease whose chart is not in this checkout</td><td>A GitRepository on another host, <code>ExternalArtifact</code>, a Bucket, both <code>spec.chart</code> and <code>spec.chartRef</code>, or a missing chart <code>valuesFiles</code> entry is <code>NOT CHECKED</code>. Stageproof does not clone that repository and does not render chart defaults in its place. See <a href="#flux">Check a Flux HelmRelease</a>.</td></tr>
-    <tr><td>An ApplicationSet, a chart or values file in another Git repository, or a <code>ref</code> source that also sets <code>path</code></td><td><code>NOT CHECKED</code>. Stageproof does not clone that repository, does not expand generators, and does not render chart defaults in their place. See <a href="#argocd">Check an Argo CD Application</a>.</td></tr>
-    <tr><td>Application dependencies, for example npm or Maven packages</td><td>Not checked.</td></tr>
-  </tbody>
-</table></div>
-
-<h2>What a passing result does not cover</h2>
-<ul>
-  <li><strong><code>PASSED</code> is about files.</strong> Nothing was started. The chart renders, your values are still used, and no rule found a problem. Whether the new version runs is not known.</li>
-  <li><strong><code>PROVEN</code> is about an empty cluster.</strong> The temporary cluster has no production data, no traffic, and none of the other workloads in your real cluster. The rehearsal shows that the upgrade and the rollback work mechanically.</li>
-  <li><strong>The temporary cluster may run another Kubernetes version than yours.</strong> That happens when kind has no image for your version. The report then says which version the rehearsal ran on.</li>
-  <li><strong>The API check uses a local API server when the binaries are available.</strong> Deprecations still come from the table in <a href="#cluster-version">Check against your Kubernetes version</a>. <code>--api-server off</code> uses only that table. APIs added by CRDs are not judged by the removal table.</li>
-  <li><strong>A restart is not a failure.</strong> The report names the field that changed. The result stays <code>PASSED</code> when nothing else is blocked.</li>
-  <li><strong>The values check proves whether a key changes the render.</strong> Keys the template reader cannot decide are render-tested. <code>--values-proof full</code> render-tests every key. It does not know whether the application uses the rendered value correctly at runtime.</li>
-  <li><strong>A pull request check covers the values files it knows about.</strong> Without a <code>charts</code> list in the configuration file, a chart in your repository is checked with its own <code>values.yaml</code> only. See <a href="#values-files">Check each values file of a chart</a>.</li>
-</ul>
-<p>Measured accuracy on 12 active incidents and 316 CNCF upgrade pairs across 105 CNCF projects is published in <a href="https://github.com/stageproof/stageproof/blob/main/docs/accuracy.md">docs/accuracy.md</a>.</p>
-  </template>
 </body>
 </html>
