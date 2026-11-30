@@ -102,7 +102,7 @@
           </article>
           <article class="doc-card">
             <h3>CI runs the same binary</h3>
-            <p><code>--live</code> starts a real Kubernetes node, and that node has to set up networking and start more containers. Stageproof does not install Docker, kind, kubectl, or Helm. An unprivileged CI job cannot start the node, so it stays on the file check. The <code>v0.7.0-live</code> image is how <code>--live</code> runs. It contains kind, kubectl, and Helm, and it still needs a host Docker daemon that can start the node. A passing job does not merge code and does not upgrade the cluster you deploy to.</p>
+            <p><code>--live</code> starts a real Kubernetes node, and that node has to set up networking and start more containers. Stageproof does not install Docker, kind, kubectl, or Helm. An unprivileged CI job cannot start the node, so it stays on the file check. The <code>v0.8.0-live</code> image is how <code>--live</code> runs. It contains kind, kubectl, and Helm, and it still needs a host Docker daemon that can start the node. A passing job does not merge code and does not upgrade the cluster you deploy to.</p>
           </article>
           <article class="doc-card">
             <h3>Charts can use the network</h3>
@@ -164,7 +164,7 @@
       </div>
       <div class="footer-bottom">
         <span>© 2026 Stageproof · Apache-2.0</span>
-        <span class="status-pill">v0.7.0</span>
+        <span class="status-pill">v0.8.0</span>
       </div>
     </div>
   </footer>

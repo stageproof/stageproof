@@ -196,6 +196,21 @@ func RunKindRehearsal(ctx context.Context, opts KindOptions) (*Outcome, error) {
 
 		bErr := runHelmWaitWithFastFail(ctx, kubeconfig, ns, installArgs)
 		if bErr != nil {
+			if stall, ok := readinessStall(bErr.Error()); ok {
+				summary := stall + " The kind cluster `" + opts.ClusterName + "` is deleted when this command finishes."
+				out.Degraded = append(out.Degraded, verdict.DegradedNotice{
+					Code:        "baseline_not_ready",
+					Reason:      summary,
+					Remediation: "kind delete cluster --name " + opts.ClusterName + " removes a cluster left behind. A chart whose pods stay unready in an empty cluster cannot be rehearsed.",
+				})
+				out.ExcludedChecks = append(out.ExcludedChecks, "kind.upgrade_rollback")
+				out.Checks = append(out.Checks, verdict.CheckResult{
+					Name:    "baseline install",
+					Status:  "warn",
+					Summary: summary,
+				})
+				return out, nil
+			}
 			diag, cat, rem := diagnoseNamespaceFailure(ctx, kubeconfig, ns, scrubRehearsal(bErr.Error(), opts.Secrets))
 			diag = scrubRehearsal(diag, opts.Secrets)
 			if cat == failExternalEnvGap {
@@ -531,6 +546,11 @@ func runHelmWaitWithFastFail(parentCtx context.Context, kubeconfig, ns string, h
 					cancel()
 					return
 				}
+				if stalled := stuckReadiness(parentCtx, kubeconfig, ns); stalled != "" {
+					fastFailReason = stalled
+					cancel()
+					return
+				}
 			}
 		}
 	}()
@@ -664,6 +684,89 @@ func dropHelmNoise(s string) string {
 func readinessTimedOut(errText string) bool {
 	l := strings.ToLower(errText)
 	return strings.Contains(l, "timed out") || strings.Contains(l, "deadline exceeded")
+}
+
+// stuckReadiness names a pod whose readiness probe keeps failing the same way.
+// A connection error during startup is left to the normal wait.
+func stuckReadiness(ctx context.Context, kubeconfig, ns string) string {
+	raw, err := runCmd(ctx, kubeconfig, "kubectl", "get", "events", "-n", ns, "-o", "json")
+	if err != nil {
+		return ""
+	}
+	return stuckReadinessFromJSON([]byte(raw))
+}
+
+func stuckReadinessFromJSON(raw []byte) string {
+	var list struct {
+		Items []struct {
+			Reason  string `json:"reason"`
+			Message string `json:"message"`
+			Count   int    `json:"count"`
+			Object  struct {
+				Kind string `json:"kind"`
+				Name string `json:"name"`
+			} `json:"involvedObject"`
+		} `json:"items"`
+	}
+	if json.Unmarshal(raw, &list) != nil {
+		return ""
+	}
+	totals := map[string]int{}
+	msgs := map[string]string{}
+	for _, ev := range list.Items {
+		if ev.Object.Kind != "" && ev.Object.Kind != "Pod" {
+			continue
+		}
+		msg := strings.TrimSpace(ev.Message)
+		if !strings.Contains(msg, "Readiness probe failed") || transientReadiness(msg) {
+			continue
+		}
+		name := ev.Object.Name
+		if name == "" {
+			name = "pod"
+		}
+		count := ev.Count
+		if count < 1 {
+			count = 1
+		}
+		totals[name] += count
+		msgs[name] = msg
+	}
+	bestName := ""
+	bestCount := 0
+	for name, count := range totals {
+		if count >= 6 && count > bestCount {
+			bestName = name
+			bestCount = count
+		}
+	}
+	if bestName == "" {
+		return ""
+	}
+	return bestName + " is running but not ready: " + msgs[bestName]
+}
+
+func transientReadiness(msg string) bool {
+	low := strings.ToLower(msg)
+	for _, part := range []string{"connection refused", "i/o timeout", "context deadline", "dial tcp", "no such host", "connection reset"} {
+		if strings.Contains(low, part) {
+			return true
+		}
+	}
+	return false
+}
+
+func readinessStall(errText string) (string, bool) {
+	const mark = "is running but not ready:"
+	i := strings.Index(errText, mark)
+	if i < 0 {
+		return "", false
+	}
+	rest := errText
+	if j := strings.LastIndex(errText[:i], ": "); j >= 0 {
+		rest = strings.TrimSpace(errText[j+2:])
+	}
+	return strings.TrimSpace(rest), true
 }
 
 func newFailure(now, before map[string]string) string {
@@ -858,7 +961,12 @@ func ensureKindCluster(ctx context.Context, name, kubeconfig, k8sVersion string)
 		}
 	}
 	if !exists {
-		args := []string{"create", "cluster", "--name", name, "--wait", "60s"}
+		cfg, cfgErr := writeKindConfig()
+		if cfgErr != nil {
+			return false, "", cfgErr
+		}
+		defer func() { _ = os.Remove(cfg) }()
+		args := []string{"create", "cluster", "--name", name, "--wait", "60s", "--config", cfg}
 		nodeImage = resolveNodeImage(ctx, k8sVersion)
 		if nodeImage != "" {
 			args = append(args, "--image", nodeImage)
@@ -869,12 +977,121 @@ func ensureKindCluster(ctx context.Context, name, kubeconfig, k8sVersion string)
 			}
 			return false, "", fmt.Errorf("kind create cluster %s: %w", name, err)
 		}
+		approveKubeletServingCerts(ctx, kubeconfig)
 		return true, nodeImage, nil
 	}
 	if _, err := runCmd(ctx, "", "kind", "export", "kubeconfig", "--name", name, "--kubeconfig", kubeconfig); err != nil {
 		return false, "", fmt.Errorf("kind export kubeconfig: %w", err)
 	}
 	return false, "", nil
+}
+
+// kindClusterConfig makes the kubelet ask the cluster to sign its serving
+// certificate. kind's own certificate names the node and not its IP, so a
+// chart that scrapes the node by IP never becomes ready.
+const kindClusterConfig = `kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+- role: control-plane
+  kubeadmConfigPatches:
+  - |
+    kind: KubeletConfiguration
+    serverTLSBootstrap: true
+`
+
+func writeKindConfig() (string, error) {
+	f, err := os.CreateTemp("", "stageproof-kind-*.yaml")
+	if err != nil {
+		return "", err
+	}
+	if _, err := f.WriteString(kindClusterConfig); err != nil {
+		_ = f.Close()
+		_ = os.Remove(f.Name())
+		return "", err
+	}
+	if err := f.Close(); err != nil {
+		_ = os.Remove(f.Name())
+		return "", err
+	}
+	return f.Name(), nil
+}
+
+// approveKubeletServingCerts signs the kubelet serving certificate requests.
+// The signed certificate includes the node IP and is issued by the cluster CA.
+func approveKubeletServingCerts(ctx context.Context, kubeconfig string) {
+	deadline := time.Now().Add(20 * time.Second)
+	for {
+		raw, err := runCmd(ctx, kubeconfig, "kubectl", "get", "csr", "-o", "json")
+		if err == nil {
+			for _, name := range pendingServingCSRs([]byte(raw)) {
+				_, _ = runCmd(ctx, kubeconfig, "kubectl", "certificate", "approve", name)
+			}
+			if hasIssuedServingCSR([]byte(raw)) && len(pendingServingCSRs([]byte(raw))) == 0 {
+				return
+			}
+		}
+		if ctx.Err() != nil || time.Now().After(deadline) {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(time.Second):
+		}
+	}
+}
+
+func pendingServingCSRs(raw []byte) []string {
+	return servingCSRs(raw, false)
+}
+
+func hasIssuedServingCSR(raw []byte) bool {
+	return len(servingCSRs(raw, true)) > 0
+}
+
+func servingCSRs(raw []byte, issued bool) []string {
+	var list struct {
+		Items []struct {
+			Metadata struct {
+				Name string `json:"name"`
+			} `json:"metadata"`
+			Spec struct {
+				SignerName string `json:"signerName"`
+			} `json:"spec"`
+			Status struct {
+				Conditions []struct {
+					Type string `json:"type"`
+				} `json:"conditions"`
+				Certificate string `json:"certificate"`
+			} `json:"status"`
+		} `json:"items"`
+	}
+	if json.Unmarshal(raw, &list) != nil {
+		return nil
+	}
+	var names []string
+	for _, item := range list.Items {
+		if item.Spec.SignerName != "kubernetes.io/kubelet-serving" {
+			continue
+		}
+		approved := false
+		for _, cond := range item.Status.Conditions {
+			if cond.Type == "Approved" {
+				approved = true
+			}
+		}
+		gotCert := strings.TrimSpace(item.Status.Certificate) != ""
+		if issued {
+			if approved && gotCert {
+				names = append(names, item.Metadata.Name)
+			}
+			continue
+		}
+		if !approved {
+			names = append(names, item.Metadata.Name)
+		}
+	}
+	return names
 }
 
 // nodeImageTagsURL lists the published kind node images. Tests point it elsewhere.
