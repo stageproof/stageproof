@@ -5,9 +5,12 @@ Stageproof is not 1.0. The rules for what a version may change are in [docs/vers
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-11-30
+
 ### Changed
 
-- `stageproof facts export` uses the kubeconfig and current context kubectl uses when `--kubeconfig` and `--context` are omitted. `--out` is still required. Either flag overrides that default.
+- `stageproof facts export` uses the kubeconfig and current context kubectl uses when `--kubeconfig` and `--context` are omitted. `--out` is still required. Either flag overrides that default. v0.6.0 required both flags.
+- The Helm plugin default download is `v0.6.1`.
 
 ## [0.6.0] - 2026-11-30
 

@@ -2,7 +2,7 @@
 # Download one released Stageproof archive and verify it before the binary is used.
 set -eu
 
-version="${STAGEPROOF_VERSION:-v0.6.0}"
+version="${STAGEPROOF_VERSION:-v0.6.1}"
 if ! printf '%s\n' "$version" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
   echo "stageproof: version must look like v0.6.0" >&2
   exit 2
