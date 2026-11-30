@@ -3,12 +3,19 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Stageproof is not 1.0. The rules for what a version may change are in [docs/versioning.md](docs/versioning.md).
 
-## [Unreleased]
+## [0.7.0] - 2026-11-30
+
+### Breaking
+
+- There is no default Kubernetes version. `--current-k8s` wins, then the server version from `--cluster-facts`, then `currentKubernetes` in `.stageproof.yaml`. With none of those, `check` exits 2. `check-pr` exits 2 when a chart changed, and exits 0 when nothing is checked. `stageproof init` does not write `currentKubernetes`. v0.6.1 used 1.33 when the flag, the facts, and the file were all absent.
+- `--offline` does not download `kube-apiserver`, `etcd`, or `kubectl`. A cached API server, or `--api-server-dir`, still runs. Without those binaries the check is NOT CHECKED unless `--api-server off`. v0.6.1 downloaded the binaries and still used the built-in table when the download failed. Registry lookups stay skipped. A `--repo` chart download still runs.
+- `check-pr` exits 2 when a chart has a `values-*.yaml` file or a file in `ci/` that `charts[].valuesFiles` does not list. The report names the file. v0.6.1 rendered that chart with its own `values.yaml` and could pass.
 
 ### Changed
 
-- `stageproof check` and `stageproof check-pr` accept `--cluster-facts` with no file. That reads the cluster kubectl uses, the same get and list calls as `stageproof facts export`, and does not write a file. `--kubeconfig`, `--context`, and `--helm-releases` apply to that read. A path is still a facts file. v0.6.1 only reads a file.
-- There is no default Kubernetes version. `--current-k8s` wins, then the server version from `--cluster-facts`, then `currentKubernetes` in `.stageproof.yaml`. With none of those, `check` exits 2. `check-pr` exits 2 when a chart changed, and still exits 0 when nothing is checked. `stageproof init` no longer writes `currentKubernetes`. v0.6.1 still uses 1.33 when the flag, the facts, and the file are all absent.
+- `stageproof check` and `stageproof check-pr` accept `--cluster-facts` with no file. That reads the cluster kubectl uses, the same get and list calls as `stageproof facts export`, and does not write a file. The server version from that read is the Kubernetes version when `--current-k8s` is absent. `--kubeconfig`, `--context`, and `--helm-releases` apply to that read. A path is still a facts file. v0.6.1 only reads a file.
+- Helm 4 installs the plugin from `stageproof-0.7.0.tgz` and verifies `stageproof-0.7.0.tgz.prov`. A git URL has no provenance file, so Helm 4 will not install it. Helm 3 still installs from the git repository.
+- `--live` runs from `ghcr.io/stageproof/stageproof:v0.7.0-live`, which contains kind, kubectl, and Helm. The host still needs a Docker daemon.
 
 ## [0.6.1] - 2026-11-30
 

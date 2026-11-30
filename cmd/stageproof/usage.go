@@ -48,7 +48,7 @@ Chart, Argo CD & Values:
   --base-values <file>     Optional separate values.yaml for --current-chart (defaults to -f)
   --set <k=v>              Explicit Helm --set override(s) (repeatable)
   --values-proof <mode>    default, or full. default renders keys the template reader drops or cannot decide. full renders every user key and every changed chart default.
-  --offline                Do not contact container registries. Does not change --api-server.
+  --offline                Do not use the network for registries or the API server download. A cached API server still runs. Without those binaries the check is NOT CHECKED unless --api-server off.
   --helm-compare <path>    Render with this helm binary as well. A difference is a warning. A binary that cannot render the chart blocks.
 
 Kubernetes & GitOps Environment:
@@ -109,7 +109,7 @@ Examples:
   # 5. Read the cluster kubectl uses and check against it. get and list only.
   stageproof check --before rendered/main --after rendered/pr --cluster-facts
 
-  # The same read, saved, then reused. v0.6.1 only has this form.
+  # The same read, saved, then reused. A path does not open a kubeconfig.
   stageproof facts export --out facts.json
   stageproof check --before rendered/main --after rendered/pr --cluster-facts facts.json
 

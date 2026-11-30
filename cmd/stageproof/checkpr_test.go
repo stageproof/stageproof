@@ -414,3 +414,36 @@ func TestRequireRehearsalWithoutLiveIsNotChecked(t *testing.T) {
 		t.Fatalf("--require-rehearsal without --live must exit 2, got %d", code)
 	}
 }
+
+func TestCheckPRUndeclaredValuesAreNotChecked(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
+	repo := t.TempDir()
+	prev, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(repo); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chdir(prev) })
+	chart(t, "charts/web", "web", "1.0.0", "config.logLevel")
+	writeFile(t, "charts/web/values-prod.yaml", "replicas: 3\nconfig:\n  logLevel: warn\n")
+	git(t, "init", "-q", "-b", "main")
+	git(t, "add", "-A")
+	git(t, "commit", "-q", "-m", "baseline")
+	git(t, "checkout", "-q", "-b", "change")
+	chart(t, "charts/web", "web", "1.1.0", "config.logLevel")
+	git(t, "add", "-A")
+	git(t, "commit", "-q", "-m", "bump")
+
+	code := runCheckPR([]string{"--current-git", "main", "--current-k8s", "1.33", "--api-server", "off", "--format", "json", "--out", "report.json"})
+	raw, err := os.ReadFile("report.json")
+	if err != nil {
+		t.Fatalf("exit %d, no report: %v", code, err)
+	}
+	if code != 2 || !strings.Contains(string(raw), "helm.values.undeclared") || !strings.Contains(string(raw), "values-prod.yaml") {
+		t.Fatalf("exit %d\n%s", code, raw)
+	}
+}

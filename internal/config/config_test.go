@@ -81,6 +81,61 @@ func TestValuesFilesForReturnsOnlyExistingFilesOfThatChart(t *testing.T) {
 	}
 }
 
+func TestHelmValuesRequiresEveryOverlay(t *testing.T) {
+	root := t.TempDir()
+	prev, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(root); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chdir(prev) })
+	write(t, "charts/web/Chart.yaml", "apiVersion: v2\nname: web\nversion: 1.0.0\n")
+	write(t, "charts/web/values.yaml", "replicas: 1\n")
+	write(t, "charts/web/values-prod.yaml", "replicas: 3\n")
+	write(t, "charts/web/ci/extra.yaml", "replicas: 9\n")
+
+	if _, err := (*Config)(nil).HelmValues("charts/web"); err == nil || !strings.Contains(err.Error(), "values-prod.yaml") || !strings.Contains(err.Error(), "ci/extra.yaml") {
+		t.Fatalf("missing settings: %v", err)
+	}
+
+	onlyDefault, err := LoadBytes("one", []byte("charts:\n  - name: web\n    path: charts/web\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if onlyDefault.Charts[0].ValuesFiles != nil {
+		t.Fatal("an omitted valuesFiles key must stay unset")
+	}
+	if _, err := onlyDefault.HelmValues("charts/web"); err == nil || !strings.Contains(err.Error(), "values-prod.yaml") {
+		t.Fatalf("omitted list: %v", err)
+	}
+
+	partial, err := LoadBytes("part", []byte("charts:\n  - name: web\n    path: charts/web\n    valuesFiles:\n      - charts/web/values.yaml\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := partial.HelmValues("charts/web"); err == nil || !strings.Contains(err.Error(), "values-prod.yaml") {
+		t.Fatalf("a list that drops an overlay: %v", err)
+	}
+
+	full, err := LoadBytes("full", []byte("charts:\n  - name: web\n    path: charts/web\n    valuesFiles:\n      - charts/web/values-prod.yaml\n      - charts/web/ci/extra.yaml\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := full.HelmValues("charts/web")
+	if err != nil || len(got) != 2 || got[0] != "charts/web/values-prod.yaml" || got[1] != "charts/web/ci/extra.yaml" {
+		t.Fatalf("listed overlays = %v %v", got, err)
+	}
+
+	os.Remove("charts/web/values-prod.yaml")
+	os.RemoveAll("charts/web/ci")
+	plain, err := (*Config)(nil).HelmValues("charts/web")
+	if err != nil || len(plain) != 1 || plain[0] != "charts/web/values.yaml" {
+		t.Fatalf("chart default = %v %v", plain, err)
+	}
+}
+
 func TestSmokeValidation(t *testing.T) {
 	ok, err := LoadBytes("x", []byte("smoke:\n  - name: deploy\n    run: kubectl get deploy\n"))
 	if err != nil || len(ok.Smoke) != 1 {

@@ -259,6 +259,82 @@ func (c *Config) ValuesFilesFor(chartPath string) ([]string, error) {
 	return nil, nil
 }
 
+// UndeclaredValuesError means check-pr found values files the settings do not
+// list. The chart default is not used as a stand-in.
+type UndeclaredValuesError struct {
+	Chart string
+	Files []string
+}
+
+func (e *UndeclaredValuesError) Error() string {
+	return fmt.Sprintf("chart %s has values files that .stageproof.yaml does not list: %s. Add each values-*.yaml file and each file in ci/ to charts[].valuesFiles.", e.Chart, strings.Join(e.Files, ", "))
+}
+
+// HelmValues is the values files check-pr passes to one chart.
+// values.yaml is the chart default. values-*.yaml and files in ci/ have to be
+// listed in charts[].valuesFiles, or the chart is not checked. A list that
+// names those files is what gets checked. The chart default is used only when
+// no other values file exists.
+func (c *Config) HelmValues(chartPath string) ([]string, error) {
+	chart := filepath.ToSlash(filepath.Clean(chartPath))
+	overlays := findValuesOverlays(chartPath, ".")
+	extras := extraValueFiles(overlays)
+	var listed []string
+	declared := false
+	if c != nil {
+		for _, ch := range c.Charts {
+			if filepath.ToSlash(filepath.Clean(ch.Path)) != chart {
+				continue
+			}
+			if ch.ValuesFiles != nil {
+				declared = true
+				var err error
+				listed, err = c.ValuesFilesFor(chartPath)
+				if err != nil {
+					return nil, err
+				}
+			}
+			break
+		}
+	}
+	if missing := missingValueFiles(extras, listed); len(missing) > 0 {
+		return nil, &UndeclaredValuesError{Chart: chart, Files: missing}
+	}
+	if declared {
+		return listed, nil
+	}
+	candidate := filepath.Join(chartPath, "values.yaml")
+	if _, err := os.Stat(candidate); err == nil {
+		return []string{filepath.ToSlash(candidate)}, nil
+	}
+	return nil, nil
+}
+
+func missingValueFiles(extras, listed []string) []string {
+	have := map[string]bool{}
+	for _, file := range listed {
+		have[filepath.ToSlash(filepath.Clean(file))] = true
+	}
+	var missing []string
+	for _, file := range extras {
+		if !have[filepath.ToSlash(filepath.Clean(file))] {
+			missing = append(missing, file)
+		}
+	}
+	return missing
+}
+
+func extraValueFiles(overlays []string) []string {
+	var extras []string
+	for _, file := range overlays {
+		if filepath.Base(file) == "values.yaml" && filepath.Base(filepath.Dir(file)) != "ci" {
+			continue
+		}
+		extras = append(extras, file)
+	}
+	return extras
+}
+
 // Discover scans rootDir for Chart.yaml files and adjacent values*.yaml overlays.
 func Discover(rootDir string) (*Config, error) {
 	cfg := &Config{

@@ -77,6 +77,12 @@ var rules = []Rule{
 		Fix:         "Fix the file that the message names.",
 	},
 	{
+		ID: "helm.values.undeclared", Severity: verdict.SeverityWarning, Group: GroupValues,
+		Title:       "Values files are not listed",
+		Explanation: "check-pr found values files beside a chart, and %%charts[].valuesFiles%% on the base ref does not list what that chart deploys. The chart default %%values.yaml%% is not used as a stand-in. The result is %%NOT CHECKED%%.",
+		Fix:         "Add each %%values-*.yaml%% file and each file in %%ci/%% to %%charts[].valuesFiles%% on the base ref.",
+	},
+	{
 		ID: "helm.template.render_failed", Severity: verdict.SeverityBlocker, Group: GroupRendering,
 		Title:       "The new chart did not render",
 		Explanation: "%%helm template%% failed on the new chart with your values.",
