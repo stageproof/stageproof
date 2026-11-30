@@ -10,9 +10,9 @@
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
   <link rel="preload" href="assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="assets/styles.css?v=23" />
+  <link rel="stylesheet" href="assets/styles.css?v=24" />
   <script src="assets/app.js?v=20" defer></script>
-  <script src="assets/docs.js?v=20" defer></script>
+  <script src="assets/docs.js?v=21" defer></script>
 </head>
 <body>
   <a class="skip" href="#doc-content">Skip to documentation</a>
@@ -233,7 +233,62 @@
   </template>
 
   <template data-topic="install" data-group="Start here" data-title="Install">
-<p class="docs-lede">Stageproof is a single free binary (Apache-2.0). Pick Homebrew, the Helm plugin, a signed release archive, or the container image. No account or configuration file is required.</p>
+<p class="docs-lede">Stageproof is a single free binary (Apache-2.0). On Linux, paste one command. It downloads the signed <code>v0.6.0</code> archive, checks the checksum, and puts <code>stageproof</code> in <code>~/.local/bin</code>. Homebrew, the Helm plugin, and the container image are below. No account and no configuration file.</p>
+
+<h2>Linux</h2>
+<p>Paste this into a terminal. The script picks <code>amd64</code> or <code>arm64</code> from the machine, checks <code>checksums.txt</code>, and installs the binary to <code>~/.local/bin</code>. When that directory is not already named in your shell profile, it adds one <code>PATH</code> line to <code>~/.zshrc</code>, <code>~/.bashrc</code>, or <code>~/.profile</code>, matching <code>$SHELL</code>. The <code>export</code> on the second line makes <code>stageproof</code> available in this terminal. The same file is <a href="install.sh">install.sh</a>.</p>
+<pre data-kind="cmd" data-label="Install on Linux">
+curl -fsSL https://stageproof.github.io/stageproof/install.sh | sh
+export PATH="${HOME}/.local/bin:${PATH}"</pre>
+<pre data-kind="out">
+stageproof v0.6.0 (Apache-2.0)</pre>
+<p>This is the script the command runs:</p>
+<pre data-kind="file" data-label="install.sh">
+#!/bin/sh
+# Download the signed Stageproof release and install it to ~/.local/bin.
+set -eu
+version=v0.6.0
+case "$(uname -s)" in
+  Linux) ;;
+  *)
+    echo "stageproof: this script is for Linux. On macOS: brew install stageproof/stageproof/stageproof" >&2
+    exit 1
+    ;;
+esac
+case "$(uname -m)" in
+  x86_64) arch=amd64 ;;
+  aarch64 | arm64) arch=arm64 ;;
+  *)
+    echo "stageproof: unsupported architecture $(uname -m)" >&2
+    exit 1
+    ;;
+esac
+plain=${version#v}
+archive="stageproof_${plain}_linux_${arch}.tar.gz"
+url="https://github.com/stageproof/stageproof/releases/download/${version}"
+dest="${HOME}/.local/bin"
+mkdir -p "${dest}"
+work=$(mktemp -d)
+trap 'rm -rf "${work}"' EXIT
+curl -fsSL -o "${work}/checksums.txt" "${url}/checksums.txt"
+curl -fsSL -o "${work}/${archive}" "${url}/${archive}"
+(
+  cd "${work}"
+  awk -v name="${archive}" '$2 == name { print; found=1 } END { exit !found }' checksums.txt > check-one.txt
+  sha256sum -c check-one.txt >/dev/null
+)
+tar -xzf "${work}/${archive}" -C "${work}" stageproof
+install -m 755 "${work}/stageproof" "${dest}/stageproof"
+case "${SHELL:-}" in
+  */zsh) rc="${HOME}/.zshrc" ;;
+  */bash) rc="${HOME}/.bashrc" ;;
+  *) rc="${HOME}/.profile" ;;
+esac
+if ! grep -F '.local/bin' "${rc}" >/dev/null 2>&1; then
+  printf '\nexport PATH="${HOME}/.local/bin:${PATH}"\n' >> "${rc}"
+fi
+"${dest}/stageproof" version
+</pre>
 
 <h2>Homebrew (macOS and Linux)</h2>
 <pre data-kind="cmd" data-label="Install with Homebrew">
@@ -257,8 +312,8 @@ stageproof v0.6.0 (Apache-2.0)</pre>
 docker run --rm ghcr.io/stageproof/stageproof:v0.6.0 version</pre>
 <p><code>ghcr.io/stageproof/stageproof:v0.6.0</code> bundles Stageproof, Helm 3.22.1, and Git. <code>ghcr.io/stageproof/stageproof:v0.6.0-live</code> also bundles kind, kubectl, and the Docker client for <code>--live</code> runs.</p>
 
-<h2>Signed release binary (Linux, macOS, Windows)</h2>
-<p>Download the archive for your OS and architecture from <a href="https://github.com/stageproof/stageproof/releases">GitHub Releases</a>, unpack <code>stageproof</code> onto your <code>PATH</code>, and check the version:</p>
+<h2>Signed release archive (macOS and Windows)</h2>
+<p>Linux is the command above. It installs that same signed archive. For macOS and Windows, download the archive for your OS and architecture from <a href="https://github.com/stageproof/stageproof/releases">GitHub Releases</a>, unpack <code>stageproof</code> onto your <code>PATH</code>, and check the version:</p>
 <pre data-kind="cmd" data-label="Print the version">
 stageproof version</pre>
 <pre data-kind="out">

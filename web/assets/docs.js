@@ -39,6 +39,8 @@
   });
   if (topics.length === 0) return;
   var firstId = topics[0].id;
+  var openHeadings = [];
+  var openSection = "";
 
   // Colors a report the way the terminal does: pass green, warning yellow, error red.
   function paintReport(text) {
@@ -107,6 +109,49 @@
     });
   }
 
+  function slugify(text) {
+    var slug = String(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    return slug || "section";
+  }
+
+  function decodeHash(value) {
+    try { return decodeURIComponent(value); } catch (err) { return value; }
+  }
+
+  function parseLocation() {
+    var raw = (window.location.hash || "").replace(/^#/, "");
+    var cut = raw.indexOf("/");
+    var id = cut === -1 ? raw : raw.slice(0, cut);
+    var section = cut === -1 ? "" : decodeHash(raw.slice(cut + 1));
+    if (!topicById[id]) return { id: firstId, section: "" };
+    return { id: id, section: section };
+  }
+
+  // One id per h2, used as the child link under the open page.
+  function stampHeadings(root) {
+    var seen = {};
+    var items = [];
+    Array.prototype.slice.call(root.querySelectorAll("h2")).forEach(function (heading) {
+      var base = slugify(heading.textContent || "");
+      var id = base;
+      var n = 2;
+      while (seen[id]) { id = base + "-" + n; n++; }
+      seen[id] = true;
+      heading.id = id;
+      items.push({ id: id, title: (heading.textContent || "").trim() });
+    });
+    return items;
+  }
+
+  function subnavHtml(topic) {
+    if (topic.id !== parseLocation().id || !openHeadings.length) return "";
+    return '<ul class="docs-subnav">' + openHeadings.map(function (item) {
+      var on = item.id === openSection;
+      return '<li><a class="docs-subnav-link' + (on ? " is-active" : "") + '" href="#' + topic.id + "/" + item.id + '" data-section="' + item.id + '"' +
+        (on ? ' aria-current="location"' : "") + ">" + escapeHtml(item.title) + "</a></li>";
+    }).join("") + "</ul>";
+  }
+
   function renderNav(activeId, query) {
     var q = (query || "").trim().toLowerCase();
     var groups = [];
@@ -130,10 +175,39 @@
         byGroup[group].map(function (topic) {
           var cls = topic.id === activeId ? "docs-nav-btn is-active" : "docs-nav-btn";
           var current = topic.id === activeId ? ' aria-current="page"' : "";
-          return '<li><a class="' + cls + '" href="#' + topic.id + '"' + current + '>' + escapeHtml(topic.title) + '</a></li>';
+          return '<li><a class="' + cls + '" href="#' + topic.id + '"' + current + ">" + escapeHtml(topic.title) + "</a>" +
+            (topic.id === activeId ? subnavHtml(topic) : "") + "</li>";
         }).join("") +
-        '</ul></div>';
+        "</ul></div>";
     }).join("");
+  }
+
+  var spyQueued = false;
+  function markVisibleSection() {
+    var links = navEl.querySelectorAll(".docs-subnav-link");
+    if (!links.length) return;
+    var line = 110;
+    var current = "";
+    Array.prototype.forEach.call(links, function (link) {
+      var el = document.getElementById(link.getAttribute("data-section"));
+      if (el && el.getBoundingClientRect().top <= line) current = link.getAttribute("data-section");
+    });
+    if (!current) return;
+    openSection = current;
+    Array.prototype.forEach.call(links, function (link) {
+      var on = link.getAttribute("data-section") === current;
+      link.classList.toggle("is-active", on);
+      if (on) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+    });
+  }
+  function queueSectionMark() {
+    if (spyQueued) return;
+    spyQueued = true;
+    window.requestAnimationFrame(function () {
+      spyQueued = false;
+      markVisibleSection();
+    });
   }
 
   function pagerHtml(index) {
@@ -149,8 +223,9 @@
     return html + '</nav>';
   }
 
-  function show(id) {
-    var topic = topicById[id] || topicById[firstId];
+  function show() {
+    var loc = parseLocation();
+    var topic = topicById[loc.id];
     var index = topics.indexOf(topic);
 
     contentEl.innerHTML =
@@ -158,6 +233,8 @@
       '<h1>' + escapeHtml(topic.title) + '</h1>';
     contentEl.appendChild(topic.tpl.content.cloneNode(true));
     dressCodeBlocks(contentEl);
+    openHeadings = stampHeadings(contentEl);
+    openSection = loc.section;
     contentEl.insertAdjacentHTML("beforeend", pagerHtml(index));
 
     renderNav(topic.id, searchEl ? searchEl.value : "");
@@ -167,12 +244,14 @@
       mobileToggleEl.setAttribute("aria-expanded", "false");
     }
     document.title = topic.title + " - Stageproof Docs";
-    window.scrollTo(0, 0);
+    var target = loc.section && document.getElementById(loc.section);
+    if (target) target.scrollIntoView();
+    else window.scrollTo(0, 0);
+    queueSectionMark();
   }
 
   function currentId() {
-    var hash = (window.location.hash || "").slice(1);
-    return topicById[hash] ? hash : firstId;
+    return parseLocation().id;
   }
 
   if (searchEl) {
@@ -186,7 +265,8 @@
       mobileToggleEl.setAttribute("aria-expanded", open ? "true" : "false");
     });
   }
-  window.addEventListener("hashchange", function () { show(currentId()); });
+  window.addEventListener("hashchange", function () { show(); });
+  window.addEventListener("scroll", queueSectionMark, { passive: true });
 
-  show(currentId());
+  show();
 })();

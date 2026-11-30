@@ -191,6 +191,27 @@ func TestReferenceComesBeforeGuides(t *testing.T) {
 	}
 }
 
+func TestInstallLeadsWithTheLinuxHomePath(t *testing.T) {
+	page := readTopic(t, read(t, "docs.html"), "install")
+	linux := strings.Index(page, "<h2>Linux</h2>")
+	mac := strings.Index(page, "<h2>Homebrew (macOS and Linux)</h2>")
+	if linux < 0 || mac < 0 || linux > mac {
+		t.Fatalf("Linux at %d, Homebrew at %d", linux, mac)
+	}
+	script := read(t, "install.sh")
+	if !strings.Contains(page, script) {
+		t.Fatal("install page does not show install.sh")
+	}
+	for _, want := range []string{"~/.local/bin", "checksums.txt", "install.sh | sh"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("install page missing %s", want)
+		}
+	}
+	if !strings.Contains(read(t, filepath.Join("assets", "docs.js")), "docs-subnav") {
+		t.Error("docs.js does not build a section menu")
+	}
+}
+
 func TestOverviewExplainsOptionValues(t *testing.T) {
 	overview := readTopic(t, read(t, "docs.html"), "overview")
 	for _, want := range []string{
