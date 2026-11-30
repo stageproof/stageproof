@@ -10,7 +10,7 @@
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
   <link rel="preload" href="assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="assets/styles.css?v=23" />
+  <link rel="stylesheet" href="assets/styles.css?v=25" />
   <script src="assets/app.js?v=20" defer></script>
 </head>
 <body>
@@ -60,8 +60,106 @@
           <p class="kicker">Execution path</p>
           <h2>Files and a local API server first; a kind cluster only on request.</h2>
         </div>
-        <div class="diagram-box">
-          <pre>chart directories, Argo CD Application, Flux HelmRelease, or rendered manifests
+        <figure class="fig fig-scroll fig-wide">
+          <svg viewBox="0 0 1120 440" role="img" aria-labelledby="fig-arch-title fig-arch-desc">
+            <title id="fig-arch-title">The steps of stageproof check and the result each branch ends in</title>
+            <desc id="fig-arch-desc">Inputs go through Render, Values proof, Image tags, the local API server, Impact and CRDs, and Policy. If a blocker remains, the result is BLOCKED, exit 1. Without --live the result is PASSED, exit 0, or NOT CHECKED, exit 2, with --require-rehearsal. With --live a kind cluster on this machine installs the current chart, upgrades, runs smoke commands, rolls back, and is deleted. A failed step is BLOCKED, exit 1. A rehearsal that could not start is NOT CHECKED, exit 2. Success is PROVEN, exit 0.</desc>
+            <defs>
+              <marker id="fa-arch" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="f-arrow" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <text class="f-label" x="10" y="24">--before / --after skip the Helm steps · --offline skips image tags · --api-server off uses the built-in table</text>
+
+            <rect class="f-box" x="10" y="40" width="140" height="84" rx="3"/>
+            <text class="f-strong" x="80" y="70" text-anchor="middle">Inputs</text>
+            <text class="f-mono" x="80" y="92" text-anchor="middle">chart · Application</text>
+            <text class="f-mono" x="80" y="108" text-anchor="middle">HelmRelease · YAML</text>
+
+            <rect class="f-box" x="168" y="40" width="140" height="84" rx="3"/>
+            <text class="f-strong" x="238" y="70" text-anchor="middle">Render</text>
+            <text class="f-mono" x="238" y="92" text-anchor="middle">helm template</text>
+            <text class="f-mono" x="238" y="108" text-anchor="middle">current and new</text>
+
+            <rect class="f-box" x="326" y="40" width="140" height="84" rx="3"/>
+            <text class="f-strong" x="396" y="70" text-anchor="middle">Values proof</text>
+            <text class="f-mono" x="396" y="92" text-anchor="middle">template AST,</text>
+            <text class="f-mono" x="396" y="108" text-anchor="middle">then render proof</text>
+
+            <rect class="f-box" x="484" y="40" width="140" height="84" rx="3"/>
+            <text class="f-strong" x="554" y="70" text-anchor="middle">Image tags</text>
+            <text class="f-mono" x="554" y="92" text-anchor="middle">HTTP HEAD on</text>
+            <text class="f-mono" x="554" y="108" text-anchor="middle">changed images</text>
+
+            <rect class="f-accent" x="642" y="40" width="140" height="84" rx="3"/>
+            <text class="f-strong" x="712" y="70" text-anchor="middle">API server</text>
+            <text class="f-mono" x="712" y="92" text-anchor="middle">apply current,</text>
+            <text class="f-mono" x="712" y="108" text-anchor="middle">dry-run new</text>
+
+            <rect class="f-box" x="800" y="40" width="140" height="84" rx="3"/>
+            <text class="f-strong" x="870" y="70" text-anchor="middle">Impact &amp; CRDs</text>
+            <text class="f-mono" x="870" y="92" text-anchor="middle">deletes · restarts</text>
+            <text class="f-mono" x="870" y="108" text-anchor="middle">CRD schema diff</text>
+
+            <rect class="f-box" x="958" y="40" width="140" height="84" rx="3"/>
+            <text class="f-strong" x="1028" y="70" text-anchor="middle">Policy</text>
+            <text class="f-mono" x="1028" y="92" text-anchor="middle">.stageproof.yaml</text>
+            <text class="f-mono" x="1028" y="108" text-anchor="middle">from the base ref</text>
+
+            <path class="f-line" d="M150 82H164" marker-end="url(#fa-arch)"/>
+            <path class="f-line" d="M308 82H322" marker-end="url(#fa-arch)"/>
+            <path class="f-line" d="M466 82H480" marker-end="url(#fa-arch)"/>
+            <path class="f-line" d="M624 82H638" marker-end="url(#fa-arch)"/>
+            <path class="f-line" d="M782 82H796" marker-end="url(#fa-arch)"/>
+            <path class="f-line" d="M940 82H954" marker-end="url(#fa-arch)"/>
+            <path class="f-line" d="M1028 124V150H100V216" marker-end="url(#fa-arch)"/>
+
+            <rect class="f-box" x="10" y="220" width="180" height="56" rx="3"/>
+            <text class="f-strong" x="100" y="253" text-anchor="middle">Blocker remains?</text>
+            <path class="f-line" d="M100 276V330" marker-end="url(#fa-arch)"/>
+            <text class="f-label" x="108" y="306">yes</text>
+            <path class="f-line" d="M190 248H256" marker-end="url(#fa-arch)"/>
+            <text class="f-label" x="214" y="240">no</text>
+            <rect class="f-bad" x="10" y="334" width="180" height="52" rx="3"/>
+            <text class="f-bad-t" x="100" y="356" text-anchor="middle">BLOCKED</text>
+            <text class="f-mono" x="100" y="374" text-anchor="middle">exit 1</text>
+
+            <rect class="f-box" x="260" y="220" width="180" height="56" rx="3"/>
+            <text class="f-strong" x="350" y="253" text-anchor="middle">--live set?</text>
+            <path class="f-line" d="M350 276V330" marker-end="url(#fa-arch)"/>
+            <text class="f-label" x="358" y="306">no</text>
+            <path class="f-line" d="M440 248H506" marker-end="url(#fa-arch)"/>
+            <text class="f-label" x="462" y="240">yes</text>
+            <rect class="f-ok" x="260" y="334" width="180" height="52" rx="3"/>
+            <text class="f-ok-t" x="350" y="356" text-anchor="middle">PASSED</text>
+            <text class="f-mono" x="350" y="374" text-anchor="middle">exit 0 · NOT TESTED LIVE</text>
+            <text class="f-small" x="260" y="408">NOT CHECKED, exit 2, when</text>
+            <text class="f-small" x="260" y="425">--require-rehearsal is set</text>
+
+            <rect class="f-box" x="510" y="210" width="320" height="76" rx="3"/>
+            <text class="f-strong" x="670" y="236" text-anchor="middle">kind cluster on this machine</text>
+            <text class="f-mono" x="670" y="256" text-anchor="middle">install current → upgrade → smoke</text>
+            <text class="f-mono" x="670" y="272" text-anchor="middle">→ roll back → delete cluster</text>
+
+            <path class="f-line" d="M830 248H856M856 196V328"/>
+            <path class="f-line" d="M856 196H876" marker-end="url(#fa-arch)"/>
+            <path class="f-line" d="M856 262H876" marker-end="url(#fa-arch)"/>
+            <path class="f-line" d="M856 328H876" marker-end="url(#fa-arch)"/>
+
+            <rect class="f-ok" x="880" y="170" width="230" height="52" rx="3"/>
+            <text x="995" y="192" text-anchor="middle"><tspan class="f-ok-t">PROVEN</tspan><tspan class="f-mono" dx="8">exit 0</tspan></text>
+            <text class="f-mono" x="995" y="210" text-anchor="middle">every step succeeded</text>
+            <rect class="f-bad" x="880" y="236" width="230" height="52" rx="3"/>
+            <text x="995" y="258" text-anchor="middle"><tspan class="f-bad-t">BLOCKED</tspan><tspan class="f-mono" dx="8">exit 1</tspan></text>
+            <text class="f-mono" x="995" y="276" text-anchor="middle">upgrade/smoke/rollback failed</text>
+            <rect class="f-warn" x="880" y="302" width="230" height="52" rx="3"/>
+            <text x="995" y="324" text-anchor="middle"><tspan class="f-warn-t">NOT CHECKED</tspan><tspan class="f-mono" dx="8">exit 2</tspan></text>
+            <text class="f-mono" x="995" y="342" text-anchor="middle">rehearsal could not start</text>
+          </svg>
+        </figure>
+        <details class="diagram-text">
+          <summary>Same flow as text</summary>
+          <div class="diagram-box">
+            <pre>chart directories, Argo CD Application, Flux HelmRelease, or rendered manifests
         |
         v
 helm template  (current and new at --current-k8s; optional --helm-compare; skipped for --before/--after)
@@ -96,7 +194,8 @@ kind cluster on this machine
         +-- rehearsal could not start ---> NOT CHECKED      exit 2
         +-- upgrade, smoke, rollback ok -> PROVEN           exit 0
                                            checked: files, API server &lt;patch&gt;, live cluster</pre>
-        </div>
+          </div>
+        </details>
         <p class="sec-lede measured"><code>stageproof check-pr</code> runs that path once per changed chart. A file the pull request deleted is still a change when it sat inside a chart. The pull request result is the worst of those results: <code>BLOCKED</code>, then <code>NOT CHECKED</code>, then <code>PASSED</code>, then <code>PROVEN</code>. Rendered manifests skip the Helm steps. The API server, the impact check, and the API table still run. <code>--live</code> is not available for that mode.</p>
       </div>
     </section>

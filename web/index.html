@@ -13,7 +13,7 @@
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
   <link rel="preload" href="assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="assets/styles.css?v=24" />
+  <link rel="stylesheet" href="assets/styles.css?v=25" />
   <script src="assets/app.js?v=20" defer></script>
 </head>
 <body>
@@ -287,6 +287,81 @@ jobs:
           <h2>A chart can render cleanly and still fail an upgrade.</h2>
           <p class="sec-lede">Most breakages do not show up when you inspect a single chart version. They show up in the transition between the objects already stored in etcd and the objects the new release emits.</p>
         </div>
+
+        <figure class="fig fig-scroll fig-wide">
+          <svg viewBox="0 0 960 350" role="img" aria-labelledby="fig-why-title fig-why-desc">
+            <title id="fig-why-title">What helm lint reads compared with what stageproof check reads</title>
+            <desc id="fig-why-desc">helm lint and helm template render the new chart on its own and report that it looks fine. They do not read the chart you run today, the objects already stored in your cluster, or your Kubernetes version. stageproof check takes the chart you run today, the new chart, your values, and your Kubernetes minor, renders both charts, applies the current objects to a local kube-apiserver and dry-runs the new ones, compares the objects, and ends with PASSED (exit 0), BLOCKED (exit 1), or NOT CHECKED (exit 2).</desc>
+            <defs>
+              <marker id="fa-why" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="f-arrow" d="M0 0L10 5L0 10z"/></marker>
+            </defs>
+
+            <rect class="f-panel" x="0.5" y="0.5" width="459" height="349" rx="3"/>
+            <text class="f-head" x="20" y="32">HELM LINT · HELM TEMPLATE</text>
+            <text class="f-label" x="250" y="54">NOT READ</text>
+
+            <rect class="f-box" x="20" y="64" width="190" height="46" rx="3"/>
+            <text x="115" y="92" text-anchor="middle">New chart</text>
+            <path class="f-line" d="M115 110V136" marker-end="url(#fa-why)"/>
+            <rect class="f-box" x="20" y="140" width="190" height="46" rx="3"/>
+            <text x="115" y="168" text-anchor="middle">Render the new chart</text>
+            <path class="f-line" d="M115 186V212" marker-end="url(#fa-why)"/>
+            <rect class="f-ok" x="20" y="216" width="190" height="50" rx="3"/>
+            <text class="f-ok-t" x="115" y="238" text-anchor="middle">Looks fine</text>
+            <text class="f-mono" x="115" y="256" text-anchor="middle">exit 0</text>
+
+            <rect class="f-ghost" x="250" y="64" width="190" height="46" rx="3"/>
+            <text class="f-ghost-t" x="345" y="92" text-anchor="middle">Chart you run today</text>
+            <rect class="f-ghost" x="250" y="140" width="190" height="46" rx="3"/>
+            <text class="f-ghost-t" x="345" y="168" text-anchor="middle">Objects already stored</text>
+            <rect class="f-ghost" x="250" y="216" width="190" height="50" rx="3"/>
+            <text class="f-ghost-t" x="345" y="245" text-anchor="middle">Your Kubernetes version</text>
+
+            <text class="f-small" x="20" y="312">The new chart is checked on its own.</text>
+            <text class="f-small" x="20" y="330">An upgrade can still fail on the cluster.</text>
+
+            <rect class="f-panel" x="500.5" y="0.5" width="459" height="349" rx="3"/>
+            <text class="f-head" x="520" y="32">STAGEPROOF CHECK</text>
+            <text class="f-label" x="520" y="54">READS</text>
+
+            <rect class="f-box" x="520" y="64" width="170" height="38" rx="3"/>
+            <text x="605" y="88" text-anchor="middle">Chart you run today</text>
+            <rect class="f-box" x="520" y="110" width="170" height="38" rx="3"/>
+            <text x="605" y="134" text-anchor="middle">New chart</text>
+            <rect class="f-box" x="520" y="156" width="170" height="38" rx="3"/>
+            <text x="605" y="180" text-anchor="middle">Your values</text>
+            <rect class="f-box" x="520" y="202" width="170" height="38" rx="3"/>
+            <text x="605" y="226" text-anchor="middle">Kubernetes minor</text>
+            <path class="f-line" d="M690 83H705M690 129H705M690 175H705M690 221H705M705 83V221"/>
+            <path class="f-line" d="M705 87H721" marker-end="url(#fa-why)"/>
+
+            <rect class="f-box" x="725" y="64" width="215" height="46" rx="3"/>
+            <text x="832" y="92" text-anchor="middle">Render both charts</text>
+            <path class="f-line" d="M832 110V126" marker-end="url(#fa-why)"/>
+            <rect class="f-accent" x="725" y="130" width="215" height="50" rx="3"/>
+            <text class="f-strong" x="832" y="151" text-anchor="middle">Local kube-apiserver</text>
+            <text class="f-mono" x="832" y="169" text-anchor="middle">apply current · dry-run new</text>
+            <path class="f-line" d="M832 180V196" marker-end="url(#fa-why)"/>
+            <rect class="f-box" x="725" y="200" width="215" height="50" rx="3"/>
+            <text x="832" y="221" text-anchor="middle">Compare the objects</text>
+            <text class="f-mono" x="832" y="239" text-anchor="middle">values · deletes · CRDs</text>
+
+            <path class="f-line" d="M832 250V264M585 264H875"/>
+            <path class="f-line" d="M585 264V280" marker-end="url(#fa-why)"/>
+            <path class="f-line" d="M730 264V280" marker-end="url(#fa-why)"/>
+            <path class="f-line" d="M875 264V280" marker-end="url(#fa-why)"/>
+            <rect class="f-ok" x="520" y="284" width="130" height="48" rx="3"/>
+            <text class="f-ok-t" x="585" y="305" text-anchor="middle">PASSED</text>
+            <text class="f-mono" x="585" y="322" text-anchor="middle">exit 0</text>
+            <rect class="f-bad" x="665" y="284" width="130" height="48" rx="3"/>
+            <text class="f-bad-t" x="730" y="305" text-anchor="middle">BLOCKED</text>
+            <text class="f-mono" x="730" y="322" text-anchor="middle">exit 1</text>
+            <rect class="f-warn" x="810" y="284" width="130" height="48" rx="3"/>
+            <text class="f-warn-t" x="875" y="305" text-anchor="middle">NOT CHECKED</text>
+            <text class="f-mono" x="875" y="322" text-anchor="middle">exit 2</text>
+          </svg>
+          <figcaption>The local kube-apiserver runs on your laptop or CI runner. It is not your cluster, and Stageproof needs no cluster credentials.</figcaption>
+        </figure>
 
         <div class="ruled-list">
           <article class="ruled-row">
