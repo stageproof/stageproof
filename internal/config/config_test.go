@@ -128,8 +128,12 @@ func TestHelmValuesRequiresEveryOverlay(t *testing.T) {
 		t.Fatalf("listed overlays = %v %v", got, err)
 	}
 
-	os.Remove("charts/web/values-prod.yaml")
-	os.RemoveAll("charts/web/ci")
+	if err := os.Remove("charts/web/values-prod.yaml"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.RemoveAll("charts/web/ci"); err != nil {
+		t.Fatal(err)
+	}
 	plain, err := (*Config)(nil).HelmValues("charts/web")
 	if err != nil || len(plain) != 1 || plain[0] != "charts/web/values.yaml" {
 		t.Fatalf("chart default = %v %v", plain, err)
