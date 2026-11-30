@@ -217,7 +217,7 @@ helm stageproof version
 
 ### Container image
 
-`ghcr.io/stageproof/stageproof:v0.6.1` bundles Stageproof, Helm 3.22.1, and Git. `ghcr.io/stageproof/stageproof:v0.6.1-live` adds kind, kubectl, and the Docker client.
+`ghcr.io/stageproof/stageproof:v0.6.1` bundles Stageproof, Helm 3.22.1, and Git. It does not contain kind or kubectl. `ghcr.io/stageproof/stageproof:v0.6.1-live` adds kind, kubectl, and the Docker client. The binary does not install Docker, kind, kubectl, or Helm. `--live` uses the copies already on `PATH`, or the copies in the `-live` image. The kind node is still a container, so the host Docker daemon has to be running.
 
 ```bash
 docker run --rm -v "$PWD:/work" -w /work \
