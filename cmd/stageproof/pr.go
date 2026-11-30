@@ -188,7 +188,7 @@ func runCheckPRCtx(ctx context.Context, args []string) int {
 	fs.Usage = printUsage
 	currentGit := fs.String("current-git", "origin/main", "Base git ref/SHA of the PR/MR")
 	newGit := fs.String("new-git", "HEAD", "Head git ref/SHA of the PR/MR")
-	currentK8s := fs.String("current-k8s", "1.33", "Current cluster Kubernetes version")
+	currentK8s := fs.String("current-k8s", "", "Kubernetes version the cluster runs. No default. Also read from --cluster-facts or currentKubernetes.")
 	nextK8s := fs.String("next-k8s", "", "Next cluster Kubernetes version")
 	apiServer := fs.String("api-server", "auto", "API server proof: auto, off, or require")
 	apiServerDir := fs.String("api-server-dir", "", "Directory of kube-apiserver, etcd, and kubectl already on disk")
@@ -330,6 +330,11 @@ func runCheckPRCtx(ctx context.Context, args []string) int {
 			}
 		}
 		return rep.ExitCode
+	}
+
+	if !flagWasSet(fs, "current-k8s") && strings.TrimSpace(*clusterFacts) == "" && (baseCfg == nil || strings.TrimSpace(baseCfg.CurrentKubernetes) == "") {
+		fmt.Fprintln(os.Stderr, "stageproof check-pr: no Kubernetes version. Pass --current-k8s, pass --cluster-facts, or set currentKubernetes in .stageproof.yaml on the base ref.")
+		return 2
 	}
 
 	worst := verdict.Proven

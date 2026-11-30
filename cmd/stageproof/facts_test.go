@@ -99,6 +99,24 @@ func writeKubeconfig(t *testing.T, path, current, currentServer, extra, extraSer
 	}
 }
 
+func TestCheckRequiresAKubernetesVersion(t *testing.T) {
+	dir := t.TempDir()
+	prev, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(dir); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chdir(prev) })
+	writeFile(t, "before.yaml", "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: demo\n")
+	writeFile(t, "after.yaml", "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: demo\n")
+	stderr, code := runCheckStderr(t, []string{"--before", "before.yaml", "--after", "after.yaml", "--api-server", "off"})
+	if code != 2 || !strings.Contains(stderr, "no Kubernetes version") {
+		t.Fatalf("exit %d\n%s", code, stderr)
+	}
+}
+
 func TestBareClusterFactsReadsTheCluster(t *testing.T) {
 	t.Setenv("KUBECONFIG", filepath.Join(t.TempDir(), "none"))
 	for _, args := range [][]string{

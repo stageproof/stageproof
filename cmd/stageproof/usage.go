@@ -52,7 +52,7 @@ Chart, Argo CD & Values:
   --helm-compare <path>    Render with this helm binary as well. A difference is a warning. A binary that cannot render the chart blocks.
 
 Kubernetes & GitOps Environment:
-  --current-k8s <ver>      Current cluster Kubernetes version (default "1.33")
+  --current-k8s <ver>      Kubernetes version the cluster runs. No default. A check also accepts it from --cluster-facts or currentKubernetes.
   --cluster-facts [file]   No file reads the cluster kubectl uses, the same get and list calls as stageproof facts export. A file is JSON that command already wrote. Sets the Kubernetes version when --current-k8s is not set.
   --kubeconfig <file>      Kubeconfig for that read. The default is kubectl's file.
   --context <name>         Context for that read. The default is current-context.

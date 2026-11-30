@@ -13,7 +13,7 @@ import (
 )
 
 type Config struct {
-	CurrentKubernetes    string            `yaml:"currentKubernetes"`
+	CurrentKubernetes    string            `yaml:"currentKubernetes,omitempty"`
 	NextKubernetes       string            `yaml:"nextKubernetes,omitempty"`
 	ServerSideApply      bool              `yaml:"serverSideApply,omitempty"`
 	LiveTest             bool              `yaml:"liveTest"`
@@ -144,8 +144,6 @@ func LoadBytes(path string, b []byte) (*Config, error) {
 			cfg.CurrentKubernetes = cfg.KubeVersion
 		case cfg.TargetKubernetes != "":
 			cfg.CurrentKubernetes = cfg.TargetKubernetes
-		default:
-			cfg.CurrentKubernetes = "1.33"
 		}
 	}
 	if cfg.NextKubernetes == "" && cfg.NextKubeVersion != "" {
@@ -264,10 +262,9 @@ func (c *Config) ValuesFilesFor(chartPath string) ([]string, error) {
 // Discover scans rootDir for Chart.yaml files and adjacent values*.yaml overlays.
 func Discover(rootDir string) (*Config, error) {
 	cfg := &Config{
-		CurrentKubernetes: "1.33",
-		NextKubernetes:    "1.34",
-		ServerSideApply:   false,
-		LiveTest:          false,
+		NextKubernetes:  "1.34",
+		ServerSideApply: false,
+		LiveTest:        false,
 	}
 
 	err := filepath.WalkDir(rootDir, func(path string, d os.DirEntry, err error) error {

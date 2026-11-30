@@ -223,7 +223,7 @@ func runFluxPRCode(t *testing.T, repo string) (int, string) {
 	}
 	t.Cleanup(func() { _ = os.Chdir(prev) })
 	out := filepath.Join(repo, "report.json")
-	code := runCheckPR([]string{"--current-git", "main", "--api-server", "off", "--out", out})
+	code := runCheckPR([]string{"--current-git", "main", "--current-k8s", "1.33", "--api-server", "off", "--out", out})
 	raw, readErr := os.ReadFile(out)
 	if readErr != nil {
 		t.Fatalf("exit %d, no report: %v", code, readErr)

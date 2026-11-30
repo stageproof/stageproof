@@ -31,7 +31,7 @@ brew install stageproof/stageproof/stageproof
 
 A [Helm plugin](#helm-plugin), [Docker](#container-image), and the [signature check](#verify-a-release-download) are below.
 
-Scan any chart upgrade right away, with no checkout, no config, and no Kubernetes cluster:
+Scan any chart upgrade right away, with no checkout, no config, and no Kubernetes cluster. Pass the minor your cluster runs. The source on main has no default for that version: with no `--current-k8s`, no `--cluster-facts`, and no `currentKubernetes`, the check exits 2. The v0.6.1 binary this page installs still uses 1.33 in that case.
 
 ```bash
 stageproof check \

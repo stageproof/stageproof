@@ -175,7 +175,7 @@ type checkIn struct {
 	ClusterFacts string   `json:"cluster_facts,omitempty" jsonschema:"JSON from stageproof facts export"`
 	APIServerDir string   `json:"api_server_dir,omitempty" jsonschema:"directory of kube-apiserver, etcd, and kubectl"`
 	CRDFile      []string `json:"crd_file,omitempty" jsonschema:"extra CRD files relative to --root"`
-	CurrentK8s   string   `json:"current_k8s,omitempty" jsonschema:"Kubernetes minor, default 1.33"`
+	CurrentK8s   string   `json:"current_k8s,omitempty" jsonschema:"Kubernetes minor. No default. cluster_facts supplies it when this is empty."`
 	NextK8s      string   `json:"next_k8s,omitempty"`
 	APIServer    string   `json:"api_server,omitempty" jsonschema:"auto, off, or require"`
 	ValuesProof  string   `json:"values_proof,omitempty" jsonschema:"default or full"`
@@ -237,11 +237,11 @@ func (b *box) check(ctx context.Context, _ *mcp.CallToolRequest, in checkIn) (*m
 	if err != nil {
 		return nil, nil, err
 	}
-	k8s := in.CurrentK8s
-	if strings.TrimSpace(k8s) == "" {
-		k8s = "1.33"
-	}
 	doc, err := loadFacts(factsPath)
+	if err != nil {
+		return nil, nil, err
+	}
+	k8s, err := kubernetesVersion(in.CurrentK8s, doc)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -407,14 +407,14 @@ func (b *box) checkPR(ctx context.Context, _ *mcp.CallToolRequest, in prIn) (*mc
 		return nil, nil, err
 	}
 	targets := set.Discover(b.root, names)
-	k8s := in.CurrentK8s
-	if strings.TrimSpace(k8s) == "" {
-		k8s = "1.33"
-	}
 	sha := headSHA(ctx, b.root, headRef)
 	if len(targets) == 0 {
 		out, err := combinedMap(&report.Combined{Verdict: verdict.Passed, ExitCode: 0, HeadGit: sha, Reports: []*verdict.Report{}})
 		return nil, out, err
+	}
+	k8s, err := kubernetesVersion(in.CurrentK8s, doc)
+	if err != nil {
+		return nil, nil, err
 	}
 	var reports []*verdict.Report
 	worst := verdict.Proven
@@ -583,6 +583,18 @@ func checkMode(api, proof string) (mode, error) {
 	default:
 		return mode{}, fmt.Errorf("values_proof must be default or full")
 	}
+}
+
+func kubernetesVersion(explicit string, doc *facts.Document) (string, error) {
+	if v := strings.TrimSpace(explicit); v != "" {
+		return v, nil
+	}
+	if doc != nil {
+		if minor := doc.KubernetesMinor(); minor != "" {
+			return minor, nil
+		}
+	}
+	return "", fmt.Errorf("no Kubernetes version. Pass current_k8s, or pass cluster_facts from a cluster")
 }
 
 func loadFacts(path string) (*facts.Document, error) {

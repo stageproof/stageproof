@@ -8,6 +8,7 @@ Stageproof is not 1.0. The rules for what a version may change are in [docs/vers
 ### Changed
 
 - `stageproof check` and `stageproof check-pr` accept `--cluster-facts` with no file. That reads the cluster kubectl uses, the same get and list calls as `stageproof facts export`, and does not write a file. `--kubeconfig`, `--context`, and `--helm-releases` apply to that read. A path is still a facts file. v0.6.1 only reads a file.
+- There is no default Kubernetes version. `--current-k8s` wins, then the server version from `--cluster-facts`, then `currentKubernetes` in `.stageproof.yaml`. With none of those, `check` exits 2. `check-pr` exits 2 when a chart changed, and still exits 0 when nothing is checked. `stageproof init` no longer writes `currentKubernetes`. v0.6.1 still uses 1.33 when the flag, the facts, and the file are all absent.
 
 ## [0.6.1] - 2026-11-30
 

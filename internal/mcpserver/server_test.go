@@ -23,6 +23,7 @@ func TestCheckCheckPRAndExplain(t *testing.T) {
 	check := call(t, cs, "check", map[string]any{
 		"current_chart": "base",
 		"new_chart":     "head",
+		"current_k8s":   "1.33",
 		"api_server":    "off",
 	})
 	if check.IsError {
@@ -50,6 +51,7 @@ func TestCheckCheckPRAndExplain(t *testing.T) {
 	pr := call(t, prSession, "check_pr", map[string]any{
 		"current_git": base,
 		"new_git":     head,
+		"current_k8s": "1.33",
 		"api_server":  "off",
 	})
 	if pr.IsError {
