@@ -662,6 +662,45 @@ pre { max-width: 100%; overflow-x: auto; }
   margin: 0; font-family: var(--mono); font-size: 0.78rem;
   line-height: 1.68; color: var(--ink-text);
 }
+.diagram-text { margin-top: 14px; }
+.diagram-text summary {
+  cursor: pointer; font-family: var(--mono); font-size: 0.78rem; color: var(--muted);
+}
+.diagram-text .diagram-box { margin-top: 10px; }
+
+/* ---------------- Figures (inline SVG) ---------------- */
+.fig {
+  margin: 28px 0; padding: 22px 20px 16px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+}
+.fig-scroll { overflow-x: auto; }
+.fig svg { display: block; width: 100%; height: auto; }
+.fig svg { min-width: 640px; }
+.fig-wide svg { min-width: 760px; }
+.fig figcaption {
+  margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
+  font-size: 0.86rem; color: var(--muted); line-height: 1.55;
+}
+.fig text { font-family: var(--body); fill: var(--text); font-size: 14px; }
+.fig .f-mono { font-family: var(--mono); font-size: 11.5px; fill: var(--muted); }
+.fig .f-small { font-size: 12px; fill: var(--muted); }
+.fig .f-head { font-family: var(--mono); font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; fill: var(--dim); }
+.fig .f-strong { font-weight: 600; }
+.fig .f-box { fill: var(--bg); stroke: var(--border-hi); stroke-width: 1.2; }
+.fig .f-ghost { fill: none; stroke: var(--border-hi); stroke-width: 1.2; stroke-dasharray: 5 4; }
+.fig .f-ghost-t { fill: var(--dim); }
+.fig .f-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.4; }
+.fig .f-ok { fill: var(--ok-bg); stroke: var(--ok-bd); stroke-width: 1.2; }
+.fig .f-bad { fill: var(--bad-bg); stroke: var(--bad-bd); stroke-width: 1.2; }
+.fig .f-warn { fill: var(--warn-bg); stroke: var(--warn-bd); stroke-width: 1.2; }
+.fig .f-ok-t { fill: var(--ok); font-weight: 600; }
+.fig .f-bad-t { fill: var(--bad); font-weight: 600; }
+.fig .f-warn-t { fill: var(--warn); font-weight: 600; }
+.fig .f-line { fill: none; stroke: var(--muted); stroke-width: 1.4; }
+.fig .f-line-dim { fill: none; stroke: var(--border-hi); stroke-width: 1.2; stroke-dasharray: 4 4; }
+.fig .f-arrow { fill: var(--muted); }
+.fig .f-panel { fill: none; stroke: var(--border); stroke-width: 1; }
+.fig .f-label { font-family: var(--mono); font-size: 11px; fill: var(--muted); }
 
 /* ---------------- Footer ---------------- */
 .footer { padding: 52px 0 34px; background: var(--bg); }
