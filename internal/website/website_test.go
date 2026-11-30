@@ -191,6 +191,22 @@ func TestReferenceComesBeforeGuides(t *testing.T) {
 	}
 }
 
+func TestOverviewExplainsOptionValues(t *testing.T) {
+	overview := readTopic(t, read(t, "docs.html"), "overview")
+	for _, want := range []string{
+		"Options and what each value does",
+		"never connects to your cluster",
+		"<code>--api-server</code>", "<code>auto</code>", "<code>off</code>", "<code>require</code>",
+		"<code>--values-proof</code>", "<code>full</code>",
+		"<code>--current-k8s</code>", "<code>--next-k8s</code>", "<code>--offline</code>",
+		"<code>--live</code>", "<code>--format</code>", "<code>--config</code>",
+	} {
+		if !strings.Contains(overview, want) {
+			t.Errorf("overview does not mention %s", want)
+		}
+	}
+}
+
 func readTopic(t *testing.T, html, id string) string {
 	t.Helper()
 	needle := `data-topic="` + id + `"`
