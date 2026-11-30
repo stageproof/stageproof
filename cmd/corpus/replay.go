@@ -174,7 +174,8 @@ func checkReplay(bin, dir, rel string) (string, []string, error) {
 	out := filepath.Join(dir, "replay-report.json")
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, bin, "check", "--flux-file", rel, "--current-git", "HEAD^", "--api-server", "off", "--format", "json", "--out", out)
+	// 1.33 is the version these historical Flux upgrades were measured against.
+	cmd := exec.CommandContext(ctx, bin, "check", "--flux-file", rel, "--current-git", "HEAD^", "--current-k8s", "1.33", "--api-server", "off", "--format", "json", "--out", out)
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
 	var stderr bytes.Buffer
