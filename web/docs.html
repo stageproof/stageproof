@@ -175,7 +175,7 @@
     <tr><td><code>--server-side-apply</code></td><td><code>false</code> or <code>true</code></td><td>Say whether you deploy with server-side apply, for example Argo CD <code>ServerSideApply=true</code> or <code>helm upgrade --server-side</code>. <code>true</code> makes an unknown field <code>BLOCKED</code>, because the server rejects it, and turns off the large CRD warning. With <code>false</code> and client-side Helm 3, an unknown field is a warning, because Helm drops it and the upgrade succeeds. An Argo CD Application with <code>ServerSideApply=true</code> sets this for you.</td></tr>
     <tr><td><code>--cluster-facts</code></td><td>omitted, no file, or a file</td><td>Omitted skips the read. No file reads the cluster kubectl uses, the same <code>get</code> and <code>list</code> calls as <code>stageproof facts export</code>. A file is JSON that command already wrote. The v0.6.1 binary accepts only the file.</td></tr>
     <tr><td><code>--helm-compare</code></td><td>empty, or a helm binary</td><td>Renders the chart with a second helm binary as well, for example Helm 4, and reports where the two outputs differ.</td></tr>
-    <tr><td><code>--live</code></td><td><code>false</code> or <code>true</code></td><td><code>true</code> rehearses the upgrade in a temporary kind cluster: install, upgrade, <code>smoke</code> commands, rollback. It needs Docker, kind, kubectl, and Helm. Only this can give <code>PROVEN</code>. With <code>false</code> the best result is <code>PASSED</code>.</td></tr>
+    <tr><td><code>--live</code></td><td><code>false</code> or <code>true</code></td><td><code>true</code> rehearses the upgrade in a temporary kind cluster: install, upgrade, <code>smoke</code> commands, rollback. Stageproof does not install Docker, kind, kubectl, or Helm. They must already be on the machine, or you run the <code>v0.6.1-live</code> image, which already contains kind, kubectl, and Helm. Only this can give <code>PROVEN</code>. With <code>false</code> the best result is <code>PASSED</code>.</td></tr>
     <tr><td><code>--require-rehearsal</code></td><td><code>false</code> or <code>true</code></td><td><code>true</code> turns a <code>PASSED</code> without a rehearsal into <code>NOT CHECKED</code> (exit <code>2</code>).</td></tr>
     <tr><td><code>--format</code></td><td><code>text</code>, <code>markdown</code>, <code>json</code>, <code>sarif</code></td><td>The report format on standard output. <code>text</code> is the human report, <code>markdown</code> is the merge-request comment, <code>json</code> is the machine report, and <code>sarif</code> is for code scanning. Progress and errors go to standard error.</td></tr>
     <tr><td><code>--out</code>, <code>--comment-file</code></td><td>empty, or a file</td><td>Also write the JSON report or the Markdown comment to that file. Standard output keeps the <code>--format</code> report.</td></tr>
@@ -310,7 +310,7 @@ stageproof v0.6.1 (Apache-2.0)</pre>
 <h2>Container image (includes Helm and Git)</h2>
 <pre data-kind="cmd" data-label="Run with Docker">
 docker run --rm ghcr.io/stageproof/stageproof:v0.6.1 version</pre>
-<p><code>ghcr.io/stageproof/stageproof:v0.6.1</code> bundles Stageproof, Helm 3.22.1, and Git. <code>ghcr.io/stageproof/stageproof:v0.6.1-live</code> also bundles kind, kubectl, and the Docker client for <code>--live</code> runs.</p>
+<p><code>ghcr.io/stageproof/stageproof:v0.6.1</code> bundles Stageproof, Helm 3.22.1, and Git. It does not contain kind or kubectl, so it cannot rehearse an upgrade. <code>ghcr.io/stageproof/stageproof:v0.6.1-live</code> adds kind, kubectl, and the Docker client. That is the image for <code>--live</code>. Stageproof still does not install Docker on the host. The kind node is a container, so the host Docker daemon has to be running and the container needs its socket. See <a href="#live">Rehearse the upgrade in a temporary cluster</a>.</p>
 
 <h2>Signed release archive (macOS and Windows)</h2>
 <p>Linux is the command above. It installs that same signed archive. For macOS and Windows, download the archive for your OS and architecture from <a href="https://github.com/stageproof/stageproof/releases">GitHub Releases</a>, unpack <code>stageproof</code> onto your <code>PATH</code>, and check the version:</p>
@@ -329,7 +329,7 @@ go install github.com/stageproof/stageproof/cmd/stageproof@v0.6.1</pre>
   <tbody>
     <tr><td>Helm</td><td>3 or 4 (tested on 3.22.1 and 4.3.2)</td><td>Chart, Argo CD, and Flux checks, and <code>stageproof check --repo</code>. Not needed for rendered manifests (<code>--before</code> / <code>--after</code>).</td></tr>
     <tr><td>Git</td><td>Any recent version</td><td>Comparing against a branch and checking pull requests (<code>check-pr</code>)</td></tr>
-    <tr><td>kind, kubectl, Docker</td><td>Any recent version</td><td>Optional <code>--live</code> rehearsal only</td></tr>
+    <tr><td>kind, kubectl, Docker</td><td>Any recent version, already installed</td><td>Optional <code>--live</code> rehearsal only. Stageproof does not install them. The <code>v0.6.1-live</code> image already contains kind, kubectl, and Helm. The host still needs a running Docker daemon.</td></tr>
   </tbody>
 </table></div>
 <p>Next: <a href="#first-check">Run your first check</a>.</p>
@@ -742,7 +742,7 @@ verdict  PASSED (exit 0)  · 4165ms · 0 AI calls</pre>
 <div class="doc-table-wrap"><table class="doc-table">
   <thead><tr><th>Flag</th><th>Default</th><th>Meaning</th></tr></thead>
   <tbody>
-    <tr><td><code>--live</code></td><td>Off</td><td>Rehearse the upgrade in a temporary cluster. See <a href="#live">Rehearse the upgrade in a temporary cluster</a>.</td></tr>
+    <tr><td><code>--live</code></td><td>Off</td><td>Rehearse the upgrade in a temporary kind cluster. Does not install Docker, kind, kubectl, or Helm. See <a href="#live">Rehearse the upgrade in a temporary cluster</a>.</td></tr>
     <tr><td><code>--timeout &lt;duration&gt;</code></td><td><code>10m</code></td><td>How long to wait for pods at each step.</td></tr>
     <tr><td><code>--crd-file &lt;file or URL&gt;</code></td><td>None</td><td>A CRD to install before the rehearsal. Repeat it for several.</td></tr>
     <tr><td><code>--helm-test</code></td><td>Off</td><td>Run the chart's <code>helm test</code> hooks after the upgrade.</td></tr>
@@ -2295,19 +2295,39 @@ verdict  PASSED (exit 0)  · 46ms · 0 AI calls</pre>
   </template>
 
   <template data-topic="live" data-group="Guides" data-title="Rehearse the upgrade in a temporary cluster">
-<p class="docs-lede">Add <code>--live</code> to carry out the upgrade for real, in a temporary Kubernetes cluster on the machine that runs the command. This is the only way to reach the result <code>PROVEN</code>.</p>
+<p class="docs-lede">Add <code>--live</code> to carry out the upgrade for real, in a temporary Kubernetes cluster on the machine that runs the command. This is the only way to reach the result <code>PROVEN</code>. Stageproof does not install Docker, kind, kubectl, or Helm for this.</p>
 
 <dl class="doc-facts">
   <div><dt>Use it when</dt><dd>You want proof that the upgrade works on a running release, and that you can roll it back.</dd></div>
   <div><dt>Finds</dt><dd>Pods that fail to start or restart after the upgrade, a failed <code>helm upgrade</code>, a failed <code>smoke</code> command, and a failed <code>helm rollback</code>.</dd></div>
-  <div><dt>Needs</dt><dd>Helm, kind, kubectl, and Docker on the machine that runs the command.</dd></div>
+  <div><dt>Needs</dt><dd>Docker, kind, kubectl, and Helm already installed, or the <code>v0.6.1-live</code> image. Stageproof calls those programs. It does not download them and it does not install them.</dd></div>
 </dl>
 
+<h2>Two different checks</h2>
+<p>The default check and <code>--live</code> are not the same Kubernetes.</p>
+<ul>
+  <li><strong>The default check</strong> (<code>--api-server auto</code>) downloads <code>kube-apiserver</code>, <code>etcd</code>, and <code>kubectl</code> into the user cache and starts an empty API server with no nodes. That is not a cluster, and it does not use Docker or kind.</li>
+  <li><strong><code>--live</code></strong> asks the <code>kind</code> program already on the machine to start a real node. That node is a container. Helm, which must also already be installed, installs the chart into it. Stageproof does not download kind, and it does not download the API server binaries for this step.</li>
+</ul>
+
+<h2>What has to be installed first</h2>
+<p>On the machine that runs the binary, <code>docker</code>, <code>kind</code>, <code>kubectl</code>, and <code>helm</code> must already be on <code>PATH</code>. If one of them is missing, Stageproof does not install it. The file check still runs, and the report says <code>NOT TESTED LIVE</code>.</p>
+<p>The image <code>ghcr.io/stageproof/stageproof:v0.6.1-live</code> already contains Stageproof, Helm, Git, kind, kubectl, and the Docker client. You do not install those inside the container. The kind node still has to be started by a Docker daemon on the host, so the container is given the host socket. The plain image <code>ghcr.io/stageproof/stageproof:v0.6.1</code> does not contain kind or kubectl, so it cannot rehearse.</p>
+<pre data-kind="cmd" data-label="Rehearse with the image that already has kind and kubectl">
+docker run --rm --network host --user 0 \
+  --security-opt label=disable \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v "$PWD:/work" -w /work \
+  ghcr.io/stageproof/stageproof:v0.6.1-live \
+  check --current-chart ./webapp-1.4.0 --new-chart ./webapp-1.5.0 --live</pre>
+
 <h2>Why a normal CI job skips this</h2>
-<p><code>--live</code> starts a real Kubernetes node. That node is a container, and it has to set up its own networking and start more containers. An unprivileged container is blocked from doing those things, so kind has nothing to run the node with. The file check still runs, and the report says <code>NOT TESTED LIVE</code>.</p>
+<p><code>--live</code> starts a real Kubernetes node. That node is a container, and it has to set up its own networking and start more containers. An unprivileged container is blocked from doing those things, so kind has nothing to run the node with. The job also does not install Docker or kind when they are absent. The file check still runs, and the report says <code>NOT TESTED LIVE</code>.</p>
 
 <h2>What <code>--live</code> does not do</h2>
 <ul>
+  <li><strong>It does not install Docker, kind, kubectl, or Helm.</strong> It runs the copies already on <code>PATH</code>, or the copies inside <code>v0.6.1-live</code>.</li>
+  <li><strong>It does not download <code>kube-apiserver</code> for the rehearsal.</strong> That download belongs to <code>--api-server auto</code>, the empty API server used by the file check.</li>
   <li><strong>It does not fix anything.</strong> It reports a result. It does not edit files, commit, or push.</li>
   <li><strong>It does not connect to your real cluster.</strong> It creates its own cluster and uses a separate, temporary kubeconfig. Your kubeconfig is not changed.</li>
 </ul>
@@ -2334,7 +2354,7 @@ verdict  PROVEN (exit 0)  · 41393ms · 0 AI calls</pre>
 <h2>What happens, step by step</h2>
 <ol>
   <li><strong>File checks run first.</strong> If they find an error, Stageproof stops with <code>BLOCKED</code> and does not create a cluster.</li>
-  <li><strong>A cluster is created.</strong> Stageproof starts a kind cluster named <code>stageproof-ephemeral</code>, on the Kubernetes version your cluster runs. This is most of the run time.</li>
+  <li><strong>A cluster is created.</strong> Stageproof asks the kind binary already on the machine to start a cluster named <code>stageproof-ephemeral</code>, on the Kubernetes version your cluster runs. This is most of the run time. Kind pulls a node image through Docker. Stageproof does not install kind or Docker.</li>
   <li><strong>Missing CRDs are installed.</strong> If the chart creates resources whose CRD it does not ship, Stageproof installs the CRD from a built-in list. See the list below.</li>
   <li><strong>The current chart is installed</strong> in a new namespace. Stageproof waits until its pods are ready.</li>
   <li><strong>The new chart is applied as an upgrade</strong> of that release, with <code>helm upgrade --wait</code>. If the new chart has a <code>crds</code> directory, those CRDs are applied first. Stageproof then checks that every pod is ready and that no container restarted.</li>
