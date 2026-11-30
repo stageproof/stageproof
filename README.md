@@ -182,7 +182,7 @@ stageproof check-pr --current-git origin/main --current-k8s 1.35 --live
 ```
 
 Also built into `v0.6.0`:
-- `stageproof facts export`: read-only export of your cluster's Kubernetes version, CRDs, and node architectures (`--cluster-facts`).
+- `stageproof facts export`: read-only export of your cluster's Kubernetes version, CRDs, and node architectures (`--cluster-facts`). With no `--kubeconfig` or `--context`, it uses the kubeconfig and current context kubectl uses.
 - `stageproof explain <rule-id>`: plain explanation and fix for any rule.
 - `--helm-compare`: compare Helm 3 and Helm 4 renders side by side.
 - `--format sarif` / `--format json` / `--comment-file` / `stageproof comment`: CI integration.

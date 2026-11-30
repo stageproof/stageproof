@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stageproof/stageproof/internal/report"
@@ -18,6 +19,81 @@ func TestFactsExportRequiresFlags(t *testing.T) {
 	}
 	if code := runFacts(context.Background(), []string{"export"}); code != 2 {
 		t.Fatalf("exit %d", code)
+	}
+	// A kubeconfig and a context are not required. The output path is.
+	if code := runFacts(context.Background(), []string{"export", "--kubeconfig", "missing", "--context", "dev"}); code != 2 {
+		t.Fatalf("exit %d, want 2 without --out", code)
+	}
+}
+
+func TestFactsExportUsesKubectlDefaults(t *testing.T) {
+	dir := t.TempDir()
+	def := filepath.Join(dir, "config")
+	other := filepath.Join(dir, "other")
+	writeKubeconfig(t, def, "admin", "https://admin.example:6443", "other", "https://other.example:6443")
+	writeKubeconfig(t, other, "picked", "https://picked.example:6443", "", "")
+	t.Setenv("KUBECONFIG", def)
+
+	cfg, err := factsRESTConfig("", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Host != "https://admin.example:6443" {
+		t.Fatalf("current context host %s", cfg.Host)
+	}
+
+	cfg, err = factsRESTConfig("", "other")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Host != "https://other.example:6443" {
+		t.Fatalf("named context host %s", cfg.Host)
+	}
+
+	cfg, err = factsRESTConfig(other, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Host != "https://picked.example:6443" {
+		t.Fatalf("explicit file host %s", cfg.Host)
+	}
+
+	if _, err := factsRESTConfig("", "missing"); err == nil || !strings.Contains(err.Error(), "missing") {
+		t.Fatalf("missing context: %v", err)
+	}
+}
+
+func TestFactsExportReportsAMissingKubeconfig(t *testing.T) {
+	t.Setenv("KUBECONFIG", filepath.Join(t.TempDir(), "none"))
+	_, err := factsRESTConfig("", "")
+	if err == nil || !strings.Contains(err.Error(), "no kubeconfig found") {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestFactsExportReportsAMissingCurrentContext(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config")
+	if err := os.WriteFile(path, []byte("apiVersion: v1\nkind: Config\nclusters: []\ncontexts: []\nusers: []\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("KUBECONFIG", path)
+	_, err := factsRESTConfig("", "")
+	if err == nil || !strings.Contains(err.Error(), "no current context") {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func writeKubeconfig(t *testing.T, path, current, currentServer, extra, extraServer string) {
+	t.Helper()
+	text := "apiVersion: v1\nkind: Config\ncurrent-context: " + current + "\ncontexts:\n- name: " + current + "\n  context:\n    cluster: " + current + "\n    user: u\n"
+	clusters := "clusters:\n- name: " + current + "\n  cluster:\n    server: " + currentServer + "\n"
+	if extra != "" {
+		text += "- name: " + extra + "\n  context:\n    cluster: " + extra + "\n    user: u\n"
+		clusters += "- name: " + extra + "\n  cluster:\n    server: " + extraServer + "\n"
+	}
+	text += clusters + "users:\n- name: u\n  user:\n    token: fake\n"
+	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+		t.Fatal(err)
 	}
 }
 
