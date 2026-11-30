@@ -20,7 +20,7 @@ Usage:
   stageproof explain <rule-id>
   stageproof comment --file <comment.md> [--provider auto|github|gitlab]
   stageproof mcp     [--root <dir>]
-  stageproof facts export --kubeconfig <file> --context <name> --out <file>
+  stageproof facts export [--kubeconfig <file>] [--context <name>] --out <file>
 
 Results:
   PROVEN       exit 0   file checks passed and the upgrade was rehearsed
@@ -103,8 +103,8 @@ Examples:
   # 4. Compare two directories of rendered manifests. Helm is not called.
   stageproof check --before ./before --after ./after --current-k8s 1.35
 
-  # 5. Read a cluster you name, then check with that file. The export uses get and list only.
-  stageproof facts export --kubeconfig ~/.kube/prod --context prod --out facts.json
+  # 5. Read the cluster kubectl uses, then check with that file. The export uses get and list only.
+  stageproof facts export --out facts.json
   stageproof check --before rendered/main --after rendered/pr --cluster-facts facts.json
 
   # 6. Compare two versions from a Helm repository. The charts are downloaded and removed.

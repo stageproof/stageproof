@@ -159,7 +159,7 @@
 
 <h2>Options and what each value does</h2>
 <p>Every option has a default, so <code>stageproof check --from ./old --to ./new</code> works with none of them. The options below change what is checked or where the result goes. The first value in each row is the default. The full list is in <a href="#cli">Commands and flags</a>.</p>
-<p><strong>Stageproof never connects to your cluster.</strong> It does not read your kubeconfig or your current kubectl context. A cluster is only touched in two cases, and both are opt-in: <code>--live</code> creates a temporary kind cluster on this machine and deletes it after the run, and <code>stageproof facts export</code> makes read-only calls to the cluster you point it at.</p>
+<p><strong>Stageproof never connects to your cluster.</strong> A check does not read your kubeconfig or your current kubectl context. A cluster is only touched in two cases, and both are opt-in: <code>--live</code> creates a temporary kind cluster on this machine and deletes it after the run, and <code>stageproof facts export</code> makes read-only calls. With no <code>--kubeconfig</code> and no <code>--context</code>, that command uses the kubeconfig and current context kubectl uses.</p>
 <div class="doc-table-wrap"><table class="doc-table">
   <thead><tr><th>Option</th><th>Values</th><th>What each value does</th></tr></thead>
   <tbody>
@@ -643,7 +643,7 @@ stageproof check \
     <tr><td><code>stageproof init</code></td><td>Writes a starter configuration file.</td></tr>
     <tr><td><code>stageproof explain &lt;rule-id&gt;</code></td><td>Prints the level, the meaning, and what to do for one rule. An unknown id exits 2. See <a href="#findings">Findings</a>.</td></tr>
     <tr><td><code>stageproof fetch-apiserver</code></td><td>Downloads <code>kube-apiserver</code>, <code>etcd</code>, and <code>kubectl</code> for one Kubernetes minor into a directory.</td></tr>
-    <tr><td><code>stageproof facts export</code></td><td>Writes cluster facts as JSON. <code>get</code> and <code>list</code> only. See <a href="#cluster-facts">Read a cluster</a>.</td></tr>
+    <tr><td><code>stageproof facts export</code></td><td>Writes cluster facts as JSON. <code>get</code> and <code>list</code> only. With no <code>--kubeconfig</code> and no <code>--context</code>, it uses the kubeconfig and current context kubectl uses. See <a href="#cluster-facts">Read a cluster</a>.</td></tr>
     <tr><td><code>stageproof comment</code></td><td>Posts the Markdown file from <code>--comment-file</code>, or updates the comment that already contains the marker.</td></tr>
     <tr><td><code>stageproof mcp</code></td><td>Serves <code>check</code>, <code>check_pr</code>, and <code>explain</code> on stdin and stdout. Paths stay inside <code>--root</code>. It does not open a port.</td></tr>
     <tr><td><code>stageproof version</code></td><td>Prints the version.</td></tr>
@@ -1888,7 +1888,7 @@ verdict  PASSED (exit 0)  · 373ms · 0 AI calls
 <dl class="doc-facts">
   <div><dt>Use it when</dt><dd>Always. Give the version with <code>--current-k8s</code>, with <code>--cluster-facts</code>, or once in the <a href="#config">configuration file</a>. The flag wins, then the facts file, then the configuration file. Without any of them, Stageproof assumes Kubernetes <code>1.33</code>.</dd></div>
   <div><dt>Finds</dt><dd>Resources that use a removed API, and resources that use a deprecated one.</dd></div>
-  <div><dt>Needs</dt><dd>Helm, or manifests you already rendered. The check does not connect to a cluster. <code>stageproof facts export</code> does, when you give it a kubeconfig. See <a href="#cluster-facts">Read a cluster</a>.</dd></div>
+  <div><dt>Needs</dt><dd>Helm, or manifests you already rendered. The check does not connect to a cluster. <code>stageproof facts export</code> does. See <a href="#cluster-facts">Read a cluster</a>.</dd></div>
 </dl>
 
 <h2>The example</h2>
@@ -1981,7 +1981,7 @@ verdict  BLOCKED (exit 1)  · 2668ms · 0 AI calls</pre>
   </template>
 
   <template data-topic="cluster-facts" data-group="Guides" data-title="Read a cluster">
-<p class="docs-lede"><code>stageproof facts export</code> reads a cluster you name and writes a JSON file. The check reads that file with <code>--cluster-facts</code>. It does not read the file from git. The released binary is v0.6.0.</p>
+<p class="docs-lede"><code>stageproof facts export</code> reads a cluster and writes a JSON file. The check reads that file with <code>--cluster-facts</code>. It does not read the file from git. The released binary is v0.6.0.</p>
 
 <dl class="doc-facts">
   <div><dt>Use it when</dt><dd>You want the Kubernetes version, the stored custom resource versions, and the node architectures to come from the cluster, instead of being typed on the command.</dd></div>
@@ -1990,7 +1990,10 @@ verdict  BLOCKED (exit 1)  · 2668ms · 0 AI calls</pre>
 </dl>
 
 <h2>Export</h2>
-<p>Pass a kubeconfig file and a context. The default kubeconfig is not opened. This run used the local API server, with <code>--helm-releases</code>. The context name was <code>facts</code>.</p>
+<p>With no <code>--kubeconfig</code> and no <code>--context</code>, the command uses the kubeconfig kubectl uses. That is <code>$KUBECONFIG</code> when it is set, and <code>~/.kube/config</code> otherwise, and the <code>current-context</code> in that file. Pass either flag to choose a different file or context. <code>--out</code> is still required. The v0.6.0 binary still requires both flags.</p>
+<pre data-kind="cmd" data-label="Use the kubeconfig kubectl uses">
+stageproof facts export --out facts.json</pre>
+<p>This run named a kubeconfig and a context. It used the local API server, with <code>--helm-releases</code>. The context name was <code>facts</code>.</p>
 <pre data-kind="cmd">
 stageproof facts export --kubeconfig &lt;kubeconfig&gt; --context facts --out /tmp/sp-facts.json --helm-releases</pre>
 <pre data-kind="out">
