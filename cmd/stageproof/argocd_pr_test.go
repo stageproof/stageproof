@@ -71,7 +71,7 @@ spec:
 	git(t, "add", "-A")
 	git(t, "commit", "-q", "-m", "bump the tag")
 
-	code := runCheckPR([]string{"--current-git", "main", "--api-server", "off", "--out", "report.json"})
+	code := runCheckPR([]string{"--current-git", "main", "--current-k8s", "1.33", "--api-server", "off", "--out", "report.json"})
 	raw, readErr := os.ReadFile("report.json")
 	if readErr != nil {
 		t.Fatalf("exit %d, no report: %v", code, readErr)
@@ -138,7 +138,7 @@ spec:
 	git(t, "add", "-A")
 	git(t, "commit", "-q", "-m", "add applications")
 
-	code := runCheckPR([]string{"--current-git", "main", "--api-server", "off", "--out", "report.json"})
+	code := runCheckPR([]string{"--current-git", "main", "--current-k8s", "1.33", "--api-server", "off", "--out", "report.json"})
 	raw, readErr := os.ReadFile("report.json")
 	if readErr != nil {
 		t.Fatalf("exit %d, no report: %v", code, readErr)

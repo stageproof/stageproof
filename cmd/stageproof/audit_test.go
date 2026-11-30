@@ -23,6 +23,7 @@ func TestSetDropBlocks(t *testing.T) {
 		"--current-chart", base,
 		"--new-chart", head,
 		"--set", "config.logLevel=warn",
+		"--current-k8s", "1.33",
 		"--api-server", "off",
 		"--format", "json",
 		"--out", out,

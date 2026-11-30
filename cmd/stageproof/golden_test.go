@@ -120,6 +120,15 @@ func checkOut(t *testing.T, root string, args []string) string {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.Chdir(prev) })
+	hasVersion := false
+	for _, arg := range args {
+		if arg == "--current-k8s" || arg == "--current-kubernetes" || arg == "--target-k8s" || arg == "--k8s-version" {
+			hasVersion = true
+		}
+	}
+	if !hasVersion {
+		args = append(args, "--current-k8s", "1.33")
+	}
 	runCheck(append(args, "--api-server", "off", "--out", out))
 	return out
 }

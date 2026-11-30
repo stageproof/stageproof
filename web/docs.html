@@ -158,12 +158,12 @@
 </table></div>
 
 <h2>Options and what each value does</h2>
-<p>Every option has a default, so <code>stageproof check --from ./old --to ./new</code> works with none of them. The options below change what is checked or where the result goes. The first value in each row is the default. The full list is in <a href="#cli">Commands and flags</a>.</p>
+<p>Most options have a default. The first value in each row is that default, except <code>--current-k8s</code>, which has none. A check needs the Kubernetes version from that flag, from <code>--cluster-facts</code>, or from <code>currentKubernetes</code>. With none of those, the check exits <code>2</code>. The released v0.6.1 binary still uses <code>1.33</code> when you omit all three. The options below change what is checked or where the result goes. The full list is in <a href="#cli">Commands and flags</a>.</p>
 <p><strong>Stageproof never connects to your cluster.</strong> A check does not read your kubeconfig unless you pass <code>--cluster-facts</code> with no file. A cluster is only touched when you opt in: <code>--live</code> creates a temporary kind cluster on this machine and deletes it after the run, and <code>--cluster-facts</code> with no file, or <code>stageproof facts export</code>, makes read-only calls. With no <code>--kubeconfig</code> and no <code>--context</code>, that read uses the kubeconfig and current context kubectl uses. The v0.6.1 binary does not read the cluster from <code>--cluster-facts</code>. It only reads a facts file.</p>
 <div class="doc-table-wrap"><table class="doc-table">
   <thead><tr><th>Option</th><th>Values</th><th>What each value does</th></tr></thead>
   <tbody>
-    <tr><td><code>--current-k8s</code></td><td><code>1.33</code>, or any minor such as <code>1.35</code></td><td>The Kubernetes version your cluster runs today. Every API check uses it. A problem on this version is <code>BLOCKED</code>, because the upgrade fails now. Set it to your real version. The default is only a starting point.</td></tr>
+    <tr><td><code>--current-k8s</code></td><td>No default. A minor such as <code>1.35</code></td><td>The Kubernetes version your cluster runs today. Every API check uses it. A problem on this version is <code>BLOCKED</code>, because the upgrade fails now. Pass this flag, pass <code>--cluster-facts</code>, or set <code>currentKubernetes</code>. With none of those, the check exits <code>2</code>. v0.6.1 still uses <code>1.33</code> when you omit it.</td></tr>
     <tr><td><code>--next-k8s</code></td><td>empty, or a minor such as <code>1.36</code></td><td>The version you plan to move the cluster to. Empty skips this check. Set, a problem on that version is a warning: the chart works today and breaks after the cluster upgrade.</td></tr>
     <tr><td rowspan="3"><code>--api-server</code></td><td><code>auto</code></td><td>Stageproof downloads <code>kube-apiserver</code>, <code>etcd</code>, and <code>kubectl</code> for the <code>--current-k8s</code> minor and starts them on this machine for the length of the run. It is an empty Kubernetes API server with no nodes, not your cluster. Stageproof applies the current objects to it, then asks it whether it accepts the new ones. This catches removed APIs, a field that cannot change on an existing object, and invalid values. The first run for a minor downloads them into the user cache (<code>~/.cache/stageproof/envtest</code> on Linux, about 170 MB per minor), and later runs reuse them. When the download fails, Stageproof uses the built-in API table instead and the report says so.</td></tr>
     <tr><td><code>off</code></td><td>No API server is started and nothing is downloaded. Stageproof only compares the chart's API versions with the built-in table of what each Kubernetes minor serves. Removed and deprecated APIs are still found. A field that Kubernetes would reject is not.</td></tr>
@@ -472,14 +472,14 @@ verdict  PASSED (exit 0)  · 1910ms · 0 AI calls</pre>
     <tr><td><span class="verdict-badge ok">PROVEN</span></td><td><code>0</code></td><td>Every check passed, and the upgrade and the rollback both worked in a temporary cluster.</td><td>Merge.</td></tr>
     <tr><td><span class="verdict-badge ok">PASSED</span></td><td><code>0</code></td><td>Every check on the chart files passed. No cluster was used. The report says <code>NOT TESTED LIVE</code>.</td><td>The job stays green. Use <a href="#live"><code>--live</code></a> when you want the upgrade exercised. <code>--require-rehearsal</code> turns this case into <code>NOT CHECKED</code>.</td></tr>
     <tr><td><span class="verdict-badge bad">BLOCKED</span></td><td><code>1</code></td><td>At least one <code>ERROR</code> was found.</td><td>Fix what the report names, then run again. <a href="#findings">Findings</a> lists every rule.</td></tr>
-    <tr><td><span class="verdict-badge warn">NOT CHECKED</span></td><td><code>2</code></td><td>Stageproof could not complete the check. Typical causes are a wrong flag, a git ref that does not exist, a chart that could not be downloaded, or <code>--require-rehearsal</code> without a completed rehearsal.</td><td>Read the error message, fix the cause, and run again. It says nothing about whether the upgrade is safe.</td></tr>
+    <tr><td><span class="verdict-badge warn">NOT CHECKED</span></td><td><code>2</code></td><td>Stageproof could not complete the check. Typical causes are a wrong flag, no Kubernetes version, a git ref that does not exist, a chart that could not be downloaded, or <code>--require-rehearsal</code> without a completed rehearsal. v0.6.1 still uses <code>1.33</code> when the version is omitted, so that case is not exit <code>2</code> in that binary.</td><td>Read the error message, fix the cause, and run again. It says nothing about whether the upgrade is safe.</td></tr>
   </tbody>
 </table></div>
 
 <h2>Use the exit code in a script</h2>
 <p>Exit code <code>0</code> means <code>PASSED</code> or <code>PROVEN</code>. Any other exit code is a failure. A script that stops on the first non-zero status already does the right thing.</p>
 <pre data-kind="cmd" data-label="Fail unless the result is PASSED or PROVEN">
-stageproof check --current-chart ./webapp-1.4.0 --new-chart ./webapp-1.5.0</pre>
+stageproof check --current-chart ./webapp-1.4.0 --new-chart ./webapp-1.5.0 --current-k8s 1.35</pre>
 
 <h2>Output formats and streams</h2>
 <p>The table under <a href="#results">Output streams and the default format</a> is the full list. <code>--format text</code> is the default. <code>--out</code> and <code>--comment-file</code> are extra files. They do not replace standard output.</p>
@@ -613,13 +613,13 @@ stageproof check \
 <p class="docs-lede">Every command and every flag in the source on main. The released binary is v0.6.1. <code>stageproof check</code> and <code>stageproof check-pr</code> exit <code>0</code>, <code>1</code>, or <code>2</code>. <code>explain</code> exits <code>2</code> for an unknown rule id. <code>comment</code> exits <code>0</code> when the comment is written and <code>2</code> when the file, token, or permission is missing. <code>--best-effort</code> makes HTTP 403 exit <code>0</code>.</p>
 
 <h2><code>stageproof check</code> flag defaults</h2>
-<p>These defaults are the flag values in <code>cmd/stageproof/main.go</code>. A settings file can replace <code>--current-k8s</code> and turn <code>--live</code> or <code>--server-side-apply</code> on. A flag that names a Kubernetes version wins over the file.</p>
+<p>These defaults are the flag values in <code>cmd/stageproof/main.go</code>. <code>--current-k8s</code> has no default. A settings file can set the version when the flag is omitted, and can turn <code>--live</code> or <code>--server-side-apply</code> on. A flag that names a Kubernetes version wins over the file.</p>
 <div class="doc-table-wrap"><table class="doc-table">
   <thead><tr><th>Flag</th><th>Default</th><th>Values</th></tr></thead>
   <tbody>
     <tr><td><code>--format</code></td><td><code>text</code></td><td><code>text</code>, <code>markdown</code>, <code>json</code>, <code>sarif</code>. Written to standard output.</td></tr>
     <tr><td><code>--config</code></td><td>omitted</td><td>A settings file. Omitted means <code>.stageproof.yaml</code> in the working directory when that file exists. Set, and missing or invalid, exits <code>2</code>. <code>check-pr</code> does not take this flag.</td></tr>
-    <tr><td><code>--current-k8s</code></td><td><code>1.33</code></td><td>A Kubernetes minor, such as <code>1.35</code>. The file's <code>currentKubernetes</code> is used when you do not pass the flag to <code>check-pr</code>.</td></tr>
+    <tr><td><code>--current-k8s</code></td><td>none</td><td>A Kubernetes minor, such as <code>1.35</code>. Also read from <code>--cluster-facts</code> or <code>currentKubernetes</code>. With none of those, <code>check</code> exits <code>2</code>. <code>check-pr</code> exits <code>2</code> when a chart changed, and exits <code>0</code> when nothing changed. v0.6.1 still defaults this flag to <code>1.33</code>.</td></tr>
     <tr><td><code>--next-k8s</code></td><td>empty</td><td>A Kubernetes minor. Empty skips that check.</td></tr>
     <tr><td><code>--api-server</code></td><td><code>auto</code></td><td><code>auto</code>, <code>off</code>, or <code>require</code>.</td></tr>
     <tr><td><code>--values-proof</code></td><td><code>default</code></td><td><code>default</code> or <code>full</code>.</td></tr>
@@ -729,7 +729,7 @@ verdict  PASSED (exit 0)  · 4165ms · 0 AI calls</pre>
 <div class="doc-table-wrap"><table class="doc-table">
   <thead><tr><th>Flag</th><th>Default</th><th>Meaning</th></tr></thead>
   <tbody>
-    <tr><td><code>--current-k8s &lt;version&gt;</code></td><td>The flag, else <code>--cluster-facts</code>, else <code>currentKubernetes</code>, else <code>1.33</code></td><td>The Kubernetes version your cluster runs. See <a href="#cluster-version">Check against your Kubernetes version</a>.</td></tr>
+    <tr><td><code>--current-k8s &lt;version&gt;</code></td><td>The flag, else <code>--cluster-facts</code>, else <code>currentKubernetes</code>. No silent version.</td><td>The Kubernetes version your cluster runs. With none of those, the check exits <code>2</code>. v0.6.1 still uses <code>1.33</code> last. See <a href="#cluster-version">Check against your Kubernetes version</a>.</td></tr>
     <tr><td><code>--cluster-facts</code></td><td>Not set</td><td>No file reads the cluster kubectl uses. A file is JSON from <code>stageproof facts export</code>. Sets the version when <code>--current-k8s</code> is absent, preloads those custom resource definitions, and passes stored versions and node architectures into the check. <code>--kubeconfig</code>, <code>--context</code>, and <code>--helm-releases</code> apply to the live read. The v0.6.1 binary accepts only a file.</td></tr>
     <tr><td><code>--next-k8s &lt;version&gt;</code></td><td>Not set</td><td>The Kubernetes version you plan to upgrade the cluster to. See <a href="#cluster-upgrade">Prepare for a Kubernetes cluster upgrade</a>.</td></tr>
     <tr><td><code>--api-server auto|off|require</code></td><td><code>auto</code></td><td>Ask a local API server of <code>--current-k8s</code> whether the upgrade is accepted. <code>auto</code> uses the built-in table when the binaries cannot be downloaded, and the report says so. <code>require</code> is <code>NOT CHECKED</code> in that case. <code>off</code> uses only the table.</td></tr>
@@ -804,7 +804,7 @@ verdict  PASSED (exit 0)  · 4165ms · 0 AI calls</pre>
 
 <h2><code>stageproof mcp</code></h2>
 <p>Speaks the Model Context Protocol on stdin and stdout. Logs go to stderr. The process does not open a port.</p>
-<p>The tools are <code>check</code>, <code>check_pr</code>, and <code>explain</code>. <code>check</code> returns the same JSON report as <code>--format json</code>. <code>check_pr</code> returns the combined JSON that <code>check-pr --format json</code> writes. <code>explain</code> returns the rule id, level, title, meaning, and fix. Every path is relative to <code>--root</code>. An absolute path, a path that leaves that directory, or a symlink that points outside it is rejected. <code>live</code>, <code>out</code>, and <code>comment_file</code> are rejected. <code>api_server</code> defaults to <code>off</code>, so a tool call does not download an API server unless the caller sets <code>auto</code> or <code>require</code>. A check uses the same chart, registry, and API server hosts as <code>stageproof check</code>.</p>
+<p>The tools are <code>check</code>, <code>check_pr</code>, and <code>explain</code>. <code>check</code> returns the same JSON report as <code>--format json</code>. <code>check_pr</code> returns the combined JSON that <code>check-pr --format json</code> writes. <code>explain</code> returns the rule id, level, title, meaning, and fix. Every path is relative to <code>--root</code>. An absolute path, a path that leaves that directory, or a symlink that points outside it is rejected. <code>live</code>, <code>out</code>, and <code>comment_file</code> are rejected. <code>api_server</code> defaults to <code>off</code>, so a tool call does not download an API server unless the caller sets <code>auto</code> or <code>require</code>. <code>current_k8s</code> has no default. Pass it, or pass <code>cluster_facts</code> that include the server version. With neither, the tool returns an error. <code>check_pr</code> still returns a passing report when the diff changes no chart. v0.6.1 still uses <code>1.33</code> when both are empty. A check uses the same chart, registry, and API server hosts as <code>stageproof check</code>.</p>
 <div class="doc-table-wrap"><table class="doc-table">
   <thead><tr><th>Flag</th><th>Default</th><th>Meaning</th></tr></thead>
   <tbody>
@@ -897,7 +897,7 @@ charts:
 <div class="doc-table-wrap"><table class="doc-table">
   <thead><tr><th>Key</th><th>Type</th><th>Default</th></tr></thead>
   <tbody>
-    <tr><td><code>currentKubernetes</code></td><td>string</td><td><code>1.33</code> when the file omits it and the old names are empty</td></tr>
+    <tr><td><code>currentKubernetes</code></td><td>string</td><td>Empty when the file omits it. The check then needs <code>--current-k8s</code> or <code>--cluster-facts</code>. v0.6.1 fills <code>1.33</code> when the file omits it and the old names are empty.</td></tr>
     <tr><td><code>nextKubernetes</code></td><td>string</td><td>empty</td></tr>
     <tr><td><code>serverSideApply</code></td><td>bool</td><td><code>false</code></td></tr>
     <tr><td><code>liveTest</code></td><td>bool</td><td><code>false</code></td></tr>
@@ -1020,11 +1020,10 @@ verdict  PASSED (exit 0)  · 232ms · 0 AI calls
 <pre data-kind="cmd">
 stageproof init</pre>
 <pre data-kind="out">
-Wrote .stageproof.yaml (discovered 2 Helm charts, currentKubernetes=1.33, nextKubernetes=1.34)</pre>
-<p>The command finds every chart in the repository and the values files next to it, and writes them to <code>.stageproof.yaml</code>:</p>
+Wrote .stageproof.yaml (discovered 2 Helm charts, nextKubernetes=1.34). Set currentKubernetes to the version the cluster runs.</pre>
+<p>The command finds every chart in the repository and the values files next to it, and writes them to <code>.stageproof.yaml</code>. It does not write <code>currentKubernetes</code>. v0.6.1 still writes <code>currentKubernetes: "1.33"</code>.</p>
 <pre data-kind="file" data-label=".stageproof.yaml written by stageproof init">
 # Written by `stageproof init`. Settings for `stageproof check` and `stageproof check-pr`.
-currentKubernetes: "1.33"
 nextKubernetes: "1.34"
 liveTest: false
 charts:
@@ -1037,7 +1036,7 @@ charts:
       valuesFiles:
         - charts/webapp/values-prod.yaml
         - charts/webapp/values.yaml</pre>
-<p>The two Kubernetes versions are placeholders. Change <code>currentKubernetes</code> to the version your cluster runs, and <code>nextKubernetes</code> to the version you plan to move to, or delete that line.</p>
+<p><code>nextKubernetes</code> is a placeholder. Change it to the version you plan to move to, or delete that line. Set <code>currentKubernetes</code> to the version your cluster runs, or pass <code>--current-k8s</code> or <code>--cluster-facts</code> on each check.</p>
 <p>Subcharts inside a chart's own <code>charts</code> directory are not listed. They are checked as part of their parent chart.</p>
 <p>A chart whose version lives in another file, rather than in an Application manifest, is listed under <code>applications</code>. <code>versionFrom.regex</code> must capture the version. <code>templatePlaceholders</code> replaces <code>${...}</code> tokens. A token left in the chart repository, name, or version makes the result <code>NOT CHECKED</code> and names the token. A token left anywhere else is replaced with <code>stageproof-placeholder</code>, and the report says a placeholder was used.</p>
   </template>
@@ -1295,7 +1294,7 @@ verdict  BLOCKED (exit 1)  · 895ms · 0 AI calls
 </dl>
 
 <h2>Run the check</h2>
-<p>The chart is in <code>charts/webapp</code>. You are on a branch that changed it.</p>
+<p>The chart is in <code>charts/webapp</code>. You are on a branch that changed it. This sample is a v0.6.1 run. That binary used Kubernetes 1.33 because the command does not name a version. On main, pass <code>--current-k8s</code> or the check exits 2.</p>
 <pre data-kind="cmd">
 stageproof check --new-chart charts/webapp --current-git main</pre>
 <pre data-kind="out">
@@ -1397,6 +1396,7 @@ spec:
       ref: values</pre>
 
 <h2>Run the check</h2>
+<p>This sample is a v0.6.1 run. That binary used Kubernetes 1.33 because the command does not name a version. On main, pass <code>--current-k8s</code> or the check exits 2.</p>
 <pre data-kind="cmd">
 stageproof check --argocd-file apps/web.yaml --current-git main --api-server off</pre>
 <pre data-kind="out">
@@ -1540,6 +1540,7 @@ spec:
       name: prod-values</pre>
 
 <h2>Run the check</h2>
+<p>This sample is a v0.6.1 run. That binary used Kubernetes 1.33 because the command does not name a version. On main, pass <code>--current-k8s</code> or the check exits 2.</p>
 <pre data-kind="cmd">
 stageproof check --flux-file apps/web.yaml --current-git main --api-server off</pre>
 <pre data-kind="out">
@@ -1751,7 +1752,7 @@ verdict  PASSED (exit 0)  · 2521ms · 0 AI calls</pre>
 </dl>
 
 <h2>Run the check</h2>
-<p>Pass the branch that the pull request will merge into.</p>
+<p>Pass the branch that the pull request will merge into. On main, also pass <code>--current-k8s</code>, pass <code>--cluster-facts</code>, or set <code>currentKubernetes</code> on that branch. v0.6.1 still uses 1.33 when all three are absent. A pull request that changes no chart still exits 0 without a version.</p>
 <pre data-kind="cmd">
 stageproof check-pr --current-git main</pre>
 <p>One Application prints the same report as <code>stageproof check --argocd-file</code>. The sample is in <a href="#argocd">Check an Argo CD Application</a>. A change to a values file the Application names is enough. The Application file itself does not have to change. A Flux HelmRelease works the same way. The sample is in <a href="#flux">Check a Flux HelmRelease</a>. A change to the source object, a <code>valuesFrom</code> file, or a file under a chart path in this checkout is enough.</p>
@@ -1816,7 +1817,7 @@ charts:
 <p>Paths are relative to the top directory of the repository. <code>stageproof init</code> writes this list for you: it finds every chart, and for each chart every <code>values.yaml</code>, <code>values-*.yaml</code>, and file in a <code>ci</code> directory.</p>
 
 <h2>2. Check the pull request</h2>
-<p>The branch upgrades the <code>webapp</code> chart to 2.0.0, which renamed <code>config.logLevel</code>. Only <code>values-prod.yaml</code> sets that key.</p>
+<p>The branch upgrades the <code>webapp</code> chart to 2.0.0, which renamed <code>config.logLevel</code>. Only <code>values-prod.yaml</code> sets that key. This sample is a v0.6.1 run. That binary used Kubernetes 1.33 because the command does not name a version and the file has no <code>currentKubernetes</code>. On main, pass <code>--current-k8s</code> or the check exits 2.</p>
 <pre data-kind="cmd">
 stageproof check-pr --current-git main --api-server off</pre>
 <pre data-kind="out">
@@ -1886,7 +1887,7 @@ verdict  PASSED (exit 0)  · 373ms · 0 AI calls
 <p class="docs-lede">Tell Stageproof which Kubernetes version your cluster runs. It then reports any resource in the chart that uses an API your cluster no longer serves.</p>
 
 <dl class="doc-facts">
-  <div><dt>Use it when</dt><dd>Always. Give the version with <code>--current-k8s</code>, with <code>--cluster-facts</code>, or once in the <a href="#config">configuration file</a>. The flag wins, then the facts file, then the configuration file. Without any of them, Stageproof assumes Kubernetes <code>1.33</code>.</dd></div>
+  <div><dt>Use it when</dt><dd>Always. Give the version with <code>--current-k8s</code>, with <code>--cluster-facts</code>, or once in the <a href="#config">configuration file</a>. The flag wins, then the facts file, then the configuration file. Without any of them, the check exits <code>2</code>. v0.6.1 still assumes Kubernetes <code>1.33</code>.</dd></div>
   <div><dt>Finds</dt><dd>Resources that use a removed API, and resources that use a deprecated one.</dd></div>
   <div><dt>Needs</dt><dd>Helm, or manifests you already rendered. The check connects only when <code>--cluster-facts</code> has no file, or when you run <code>stageproof facts export</code>. See <a href="#cluster-facts">Read a cluster</a>.</dd></div>
 </dl>
@@ -2080,7 +2081,7 @@ stageproof facts export --kubeconfig &lt;kubeconfig&gt; --context facts --out /t
 <p>An Application or a HelmRelease that is not installed is an empty list, not an error. A forbidden request exits 2. The command does not print <code>PROVEN</code>, <code>PASSED</code>, <code>BLOCKED</code>, or <code>NOT CHECKED</code>.</p>
 
 <h2>Use the file in a check</h2>
-<p><code>--current-k8s</code> wins. When that flag is absent, the server version in the file wins over <code>currentKubernetes</code> in <code>.stageproof.yaml</code>. When the file is absent too, the version is <code>1.33</code>. The same file preloads its custom resource definitions into the local API server, passes <code>stored_versions</code> into the CRD check, and turns each node's operating system and architecture into a required image platform. No nodes leaves the platform at <code>linux/amd64</code>.</p>
+<p><code>--current-k8s</code> wins. When that flag is absent, the server version in the file wins over <code>currentKubernetes</code> in <code>.stageproof.yaml</code>. When the file is absent too, the check exits <code>2</code>. v0.6.1 uses <code>1.33</code> in that case. The same file preloads its custom resource definitions into the local API server, passes <code>stored_versions</code> into the CRD check, and turns each node's operating system and architecture into a required image platform. No nodes leaves the platform at <code>linux/amd64</code>.</p>
 <p>This check did not pass <code>--current-k8s</code>. The version is the one in the file.</p>
 <pre data-kind="cmd">
 stageproof check --before before.yaml --after after.yaml --cluster-facts /tmp/sp-facts.json --api-server off --offline</pre>
@@ -2333,6 +2334,7 @@ docker run --rm --network host --user 0 \
 </ul>
 
 <h2>Run the check</h2>
+<p>This sample is a v0.6.1 run. That binary used Kubernetes 1.33 because the command does not name a version. On main, pass <code>--current-k8s</code> or the check exits 2 before a cluster starts.</p>
 <pre data-kind="cmd">
 stageproof check --current-chart ./webapp-1.4.0 --new-chart ./webapp-1.5.0 -f values-prod.yaml --live</pre>
 <pre data-kind="out">
@@ -2395,7 +2397,7 @@ verdict  PROVEN (exit 0)  · 37232ms · 0 AI calls</pre>
 <p>The smoke line is before the rollback. The command saw the upgraded release.</p>
 
 <h2>When the upgrade fails</h2>
-<p>In this run, chart 1.6.0 starts the container with a command that exits with an error.</p>
+<p>In this run, chart 1.6.0 starts the container with a command that exits with an error. This sample is a v0.6.1 run. That binary used Kubernetes 1.33 because the command does not name a version. On main, pass <code>--current-k8s</code> or the check exits 2 before a cluster starts.</p>
 <pre data-kind="cmd">
 stageproof check --current-chart ./webapp-1.4.0 --new-chart ./webapp-1.6.0 -f values-prod.yaml --live</pre>
 <pre data-kind="out">
@@ -2435,7 +2437,7 @@ verdict  BLOCKED (exit 1)  · 7180ms · 0 AI calls</pre>
 </table></div>
 
 <h2>The Kubernetes version of the temporary cluster</h2>
-<p>The temporary cluster runs the same Kubernetes version as the file checks: the one you gave with <code>--current-k8s</code> or in the configuration file, and <code>1.33</code> when you gave none. The <code>kind cluster boot</code> line states the exact version, <code>v1.33.12</code> in the runs above.</p>
+<p>The temporary cluster runs the same Kubernetes version as the file checks: the one you gave with <code>--current-k8s</code>, with <code>--cluster-facts</code>, or in the configuration file. With none of those, the check exits <code>2</code> and no cluster starts. v0.6.1 uses <code>1.33</code> when you gave none. The <code>kind cluster boot</code> line states the exact version, <code>v1.33.12</code> in the runs above.</p>
 <p>kind publishes its cluster images for specific patch releases. Stageproof looks up the newest one for your version on Docker Hub and creates the cluster from it.</p>
 <div class="doc-table-wrap"><table class="doc-table">
   <thead><tr><th>Situation</th><th>What happens</th></tr></thead>
@@ -2489,6 +2491,7 @@ verdict  BLOCKED (exit 1)  · 7180ms · 0 AI calls</pre>
 <p>Server-side apply does not use that annotation, so it has no such limit.</p>
 
 <h2>Run the check</h2>
+<p>This sample is a v0.6.1 run. That binary used Kubernetes 1.33 because the command does not name a version. On main, pass <code>--current-k8s</code> or the check exits 2.</p>
 <pre data-kind="cmd">
 stageproof check --new-chart ./argo-cd</pre>
 <pre data-kind="out">

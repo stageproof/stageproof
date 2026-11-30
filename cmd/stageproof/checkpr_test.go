@@ -209,7 +209,7 @@ spec:
 	git(t, "add", "-A")
 	git(t, "commit", "-q", "-m", "delete the claim")
 
-	code := runCheckPR([]string{"--current-git", "main", "--api-server", "off", "--format", "json", "--out", "report.json"})
+	code := runCheckPR([]string{"--current-git", "main", "--current-k8s", "1.33", "--api-server", "off", "--format", "json", "--out", "report.json"})
 	if code != 1 {
 		t.Fatalf("deleting the only claim template must block, got exit %d", code)
 	}
@@ -373,7 +373,7 @@ spec:
 	git(t, "add", "-A")
 	git(t, "commit", "-q", "-m", "bump both")
 
-	code := runCheckPR([]string{"--current-git", "main", "--api-server", "off", "--format", "json", "--out", "report.json"})
+	code := runCheckPR([]string{"--current-git", "main", "--current-k8s", "1.33", "--api-server", "off", "--format", "json", "--out", "report.json"})
 	if code != 2 {
 		t.Fatalf("an Application and a configured chart that cannot be pulled must be NOT CHECKED, got exit %d", code)
 	}
@@ -407,10 +407,10 @@ func TestRequireRehearsalWithoutLiveIsNotChecked(t *testing.T) {
 	chart(t, "old", "app", "1.0.0", "config.logLevel")
 	chart(t, "new", "app", "1.1.0", "config.logLevel")
 
-	if code := runCheck([]string{"--api-server", "off", "--current-chart", "old", "--new-chart", "new"}); code != 0 {
+	if code := runCheck([]string{"--api-server", "off", "--current-k8s", "1.33", "--current-chart", "old", "--new-chart", "new"}); code != 0 {
 		t.Fatalf("file checks on a clean upgrade must exit 0, got %d", code)
 	}
-	if code := runCheck([]string{"--api-server", "off", "--current-chart", "old", "--new-chart", "new", "--require-rehearsal"}); code != 2 {
+	if code := runCheck([]string{"--api-server", "off", "--current-k8s", "1.33", "--current-chart", "old", "--new-chart", "new", "--require-rehearsal"}); code != 2 {
 		t.Fatalf("--require-rehearsal without --live must exit 2, got %d", code)
 	}
 }

@@ -96,8 +96,8 @@ func runInit(args []string) int {
 		fmt.Fprintf(os.Stderr, "write %s failed: %v\n", *out, err)
 		return 2
 	}
-	fmt.Printf("Wrote %s (discovered %s, currentKubernetes=%s, nextKubernetes=%s)\n",
-		*out, counted(len(cfg.Charts), "Helm chart", "Helm charts"), cfg.CurrentKubernetes, cfg.NextKubernetes)
+	fmt.Printf("Wrote %s (discovered %s, nextKubernetes=%s). Set currentKubernetes to the version the cluster runs.\n",
+		*out, counted(len(cfg.Charts), "Helm chart", "Helm charts"), cfg.NextKubernetes)
 	return 0
 }
 
@@ -137,7 +137,7 @@ func runCheckCollect(ctx context.Context, args []string, collected *[]*verdict.R
 	fs.Var(&setValues, "set", "Explicit --set key=val override(s)")
 	fs.Var(&crdFiles, "crd-file", "Extra CRD file/URL for live test")
 
-	currentK8s := fs.String("current-k8s", "1.33", "Current cluster Kubernetes version")
+	currentK8s := fs.String("current-k8s", "", "Kubernetes version the cluster runs. No default. Also read from --cluster-facts or currentKubernetes.")
 	nextK8s := fs.String("next-k8s", "", "Next cluster Kubernetes version")
 	apiServer := fs.String("api-server", "auto", "API server proof: auto, off, or require")
 	apiServerDir := fs.String("api-server-dir", "", "Directory of kube-apiserver, etcd, and kubectl already on disk")
@@ -253,7 +253,7 @@ func runCheckCollect(ctx context.Context, args []string, collected *[]*verdict.R
 	}
 
 	if cfg != nil {
-		// --current-k8s has a default, so only a flag the caller typed overrides the file.
+		// The flag has no default. A version the caller typed wins over the file.
 		if !flagWasSet(fs, "current-k8s", "current-kubernetes", "target-k8s", "k8s-version") && cfg.CurrentKubernetes != "" {
 			effK8s = cfg.CurrentKubernetes
 		}
@@ -338,6 +338,10 @@ func runCheckCollect(ctx context.Context, args []string, collected *[]*verdict.R
 
 	if *helmCompare != "" && manifestMode {
 		fmt.Fprintf(os.Stderr, "error: --helm-compare renders a chart and cannot be combined with --before or --after\n")
+		return 2
+	}
+	if strings.TrimSpace(effK8s) == "" {
+		fmt.Fprintln(os.Stderr, "stageproof: no Kubernetes version. Pass --current-k8s, pass --cluster-facts, or set currentKubernetes in .stageproof.yaml.")
 		return 2
 	}
 

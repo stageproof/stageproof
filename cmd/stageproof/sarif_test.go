@@ -19,6 +19,7 @@ func TestFormatSARIFKeepsTheExitCode(t *testing.T) {
 		"--new-chart", "testdata/dropped/head",
 		"-f", "testdata/dropped/values.yaml",
 		"--api-server", "off",
+		"--current-k8s", "1.33",
 		"--format", "text",
 	})
 	sarifCode, sarifOut := captureCheck(t, root, []string{
@@ -26,6 +27,7 @@ func TestFormatSARIFKeepsTheExitCode(t *testing.T) {
 		"--new-chart", "testdata/dropped/head",
 		"-f", "testdata/dropped/values.yaml",
 		"--api-server", "off",
+		"--current-k8s", "1.33",
 		"--format", "sarif",
 	})
 	if textCode != 1 || sarifCode != 1 {
@@ -78,7 +80,7 @@ func TestCheckPRFormatSARIFIsOneLog(t *testing.T) {
 	}
 	old := os.Stdout
 	os.Stdout = w
-	code := runCheckPR([]string{"--current-git", "main", "--api-server", "off", "--format", "sarif"})
+	code := runCheckPR([]string{"--current-git", "main", "--current-k8s", "1.33", "--api-server", "off", "--format", "sarif"})
 	_ = w.Close()
 	os.Stdout = old
 	var buf bytes.Buffer

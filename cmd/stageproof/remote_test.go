@@ -56,7 +56,7 @@ func TestChartAliasWithoutRepoStaysALocalDirectory(t *testing.T) {
 	chdir(t, root)
 
 	code, _, stderr := runCheckCapture(t, []string{
-		"--chart", next, "--api-server", "off", "--offline", "--format", "json", "--out", filepath.Join(root, "one.json"),
+		"--chart", next, "--api-server", "off", "--offline", "--current-k8s", "1.33", "--format", "json", "--out", filepath.Join(root, "one.json"),
 	})
 	if code != 0 {
 		t.Fatalf("exit %d\n%s", code, stderr)
@@ -70,7 +70,7 @@ func TestChartAliasWithoutRepoStaysALocalDirectory(t *testing.T) {
 	}
 
 	code, _, stderr = runCheckCapture(t, []string{
-		"--from", old, "--to", next, "--api-server", "off", "--offline", "--format", "json", "--out", filepath.Join(root, "pair.json"),
+		"--from", old, "--to", next, "--api-server", "off", "--offline", "--current-k8s", "1.33", "--format", "json", "--out", filepath.Join(root, "pair.json"),
 	})
 	if code != 0 {
 		t.Fatalf("exit %d\n%s", code, stderr)
