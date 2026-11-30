@@ -14,6 +14,7 @@ import (
 
 	"github.com/stageproof/stageproof/internal/adapter"
 	"github.com/stageproof/stageproof/internal/config"
+	"github.com/stageproof/stageproof/internal/facts"
 	"github.com/stageproof/stageproof/internal/report"
 	"github.com/stageproof/stageproof/internal/verdict"
 )
@@ -182,6 +183,7 @@ func runCheckPR(args []string) int {
 }
 
 func runCheckPRCtx(ctx context.Context, args []string) int {
+	args = normalizeClusterFactsArgs(args)
 	fs := flag.NewFlagSet("check-pr", flag.ContinueOnError)
 	fs.Usage = printUsage
 	currentGit := fs.String("current-git", "origin/main", "Base git ref/SHA of the PR/MR")
@@ -192,7 +194,10 @@ func runCheckPRCtx(ctx context.Context, args []string) int {
 	apiServerDir := fs.String("api-server-dir", "", "Directory of kube-apiserver, etcd, and kubectl already on disk")
 	valuesProof := fs.String("values-proof", "default", "Values proof: default, or full to render every user key")
 	offline := fs.Bool("offline", false, "Do not contact container registries. Does not change --api-server.")
-	clusterFacts := fs.String("cluster-facts", "", "JSON written by stageproof facts export. This path is not read from git.")
+	clusterFacts := fs.String("cluster-facts", "", "Facts file, or no file to read the cluster kubectl uses. The file is not read from git.")
+	factsKubeconfig := fs.String("kubeconfig", "", "Kubeconfig used when --cluster-facts reads the cluster. The default is kubectl's file.")
+	factsContext := fs.String("context", "", "Context used when --cluster-facts reads the cluster. The default is current-context.")
+	factsHelmReleases := fs.Bool("helm-releases", false, "When --cluster-facts reads the cluster, also read Helm release Secrets. Values are not kept.")
 	helmCompare := fs.String("helm-compare", "", "Path to a second helm binary. Renders each chart with both.")
 	ssa := fs.Bool("server-side-apply", false, "Server-Side Apply enabled")
 	live := fs.Bool("live", false, "Run live kind upgrade/rollback")
@@ -207,6 +212,10 @@ func runCheckPRCtx(ctx context.Context, args []string) int {
 		if err == flag.ErrHelp {
 			return 0
 		}
+		return 2
+	}
+	if msg := clusterFactsFlagError(*clusterFacts, *factsKubeconfig, *factsContext, *factsHelmReleases); msg != "" {
+		fmt.Fprintln(os.Stderr, "stageproof check-pr: "+msg)
 		return 2
 	}
 	switch *valuesProof {
@@ -351,8 +360,29 @@ func runCheckPRCtx(ctx context.Context, args []string) int {
 	if *offline {
 		shared = append(shared, "--offline")
 	}
-	if *clusterFacts != "" {
-		shared = append(shared, "--cluster-facts", *clusterFacts)
+	factsPath := strings.TrimSpace(*clusterFacts)
+	if factsPath == clusterFactsLive {
+		doc, exportErr := exportClusterFacts(ctx, *factsKubeconfig, *factsContext, *factsHelmReleases)
+		if exportErr != nil {
+			fmt.Fprintf(os.Stderr, "stageproof check-pr: %v\n", exportErr)
+			return 2
+		}
+		tmp, tmpErr := os.CreateTemp("", "stageproof-facts-*.json")
+		if tmpErr != nil {
+			fmt.Fprintf(os.Stderr, "stageproof check-pr: %v\n", tmpErr)
+			return 2
+		}
+		tmpName := tmp.Name()
+		_ = tmp.Close()
+		defer func() { _ = os.Remove(tmpName) }()
+		if writeErr := facts.Write(tmpName, doc); writeErr != nil {
+			fmt.Fprintf(os.Stderr, "stageproof check-pr: %v\n", writeErr)
+			return 2
+		}
+		factsPath = tmpName
+	}
+	if factsPath != "" {
+		shared = append(shared, "--cluster-facts", factsPath)
 	}
 	if *helmCompare != "" {
 		shared = append(shared, "--helm-compare", *helmCompare)

@@ -174,7 +174,7 @@ kind cluster on this machine
             </tr>
             <tr>
               <td>Cluster facts</td>
-              <td><code>stageproof facts export</code> reads the kubeconfig kubectl uses, or the file and context you pass. The calls are <code>get</code> and <code>list</code>. <code>--cluster-facts</code> sets the Kubernetes version when <code>--current-k8s</code> is absent, preloads those custom resource definitions on the local API server, and passes stored versions and node architectures into the check.</td>
+              <td><code>stageproof facts export</code> reads the kubeconfig kubectl uses, or the file and context you pass. <code>--cluster-facts</code> with no file does that read during <code>check</code> and <code>check-pr</code>. A path is a facts file. The calls are <code>get</code> and <code>list</code>. The facts set the Kubernetes version when <code>--current-k8s</code> is absent, preload those custom resource definitions on the local API server, and pass stored versions and node architectures into the check. The v0.6.1 binary only reads a file.</td>
               <td>Values and Secret contents are not written. Helm release Secrets are read only with <code>--helm-releases</code>, and only the chart name, version, appVersion, release, and namespace are kept. The file is not read from git.</td>
             </tr>
             <tr>

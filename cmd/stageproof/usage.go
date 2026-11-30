@@ -53,7 +53,10 @@ Chart, Argo CD & Values:
 
 Kubernetes & GitOps Environment:
   --current-k8s <ver>      Current cluster Kubernetes version (default "1.33")
-  --cluster-facts <file>   JSON from stageproof facts export. Sets the Kubernetes version when --current-k8s is not set, preloads those custom resource definitions, and passes stored versions and node architectures into the check.
+  --cluster-facts [file]   No file reads the cluster kubectl uses, the same get and list calls as stageproof facts export. A file is JSON that command already wrote. Sets the Kubernetes version when --current-k8s is not set.
+  --kubeconfig <file>      Kubeconfig for that read. The default is kubectl's file.
+  --context <name>         Context for that read. The default is current-context.
+  --helm-releases          During that read, also keep Helm release chart versions. Values are not kept.
   --next-k8s <ver>         Next Kubernetes version you plan to upgrade to (e.g. "1.34")
   --api-server <mode>      auto (default), off, or require. auto asks a local API server of that minor and uses the built-in table if the binaries are not available. require exits 2 instead.
   --api-server-dir <dir>   kube-apiserver, etcd, and kubectl already on disk. Nothing is downloaded.
@@ -103,7 +106,10 @@ Examples:
   # 4. Compare two directories of rendered manifests. Helm is not called.
   stageproof check --before ./before --after ./after --current-k8s 1.35
 
-  # 5. Read the cluster kubectl uses, then check with that file. The export uses get and list only.
+  # 5. Read the cluster kubectl uses and check against it. get and list only.
+  stageproof check --before rendered/main --after rendered/pr --cluster-facts
+
+  # The same read, saved, then reused. v0.6.1 only has this form.
   stageproof facts export --out facts.json
   stageproof check --before rendered/main --after rendered/pr --cluster-facts facts.json
 
