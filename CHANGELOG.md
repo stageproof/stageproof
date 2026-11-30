@@ -5,6 +5,10 @@ Stageproof is not 1.0. The rules for what a version may change are in [docs/vers
 
 ## [Unreleased]
 
+### Changed
+
+- `stageproof check` and `stageproof check-pr` accept `--cluster-facts` with no file. That reads the cluster kubectl uses, the same get and list calls as `stageproof facts export`, and does not write a file. `--kubeconfig`, `--context`, and `--helm-releases` apply to that read. A path is still a facts file. v0.6.1 only reads a file.
+
 ## [0.6.1] - 2026-11-30
 
 ### Changed

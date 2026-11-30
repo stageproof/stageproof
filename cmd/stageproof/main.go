@@ -112,6 +112,7 @@ func runCheckCtx(ctx context.Context, args []string) int {
 // runCheckCollect runs one check. When collected is not nil the report is also
 // appended to it, so that check-pr can combine the reports of several charts.
 func runCheckCollect(ctx context.Context, args []string, collected *[]*verdict.Report) int {
+	args = normalizeClusterFactsArgs(args)
 	fs := flag.NewFlagSet("check", flag.ContinueOnError)
 	fs.Usage = printUsage
 
@@ -142,7 +143,10 @@ func runCheckCollect(ctx context.Context, args []string, collected *[]*verdict.R
 	apiServerDir := fs.String("api-server-dir", "", "Directory of kube-apiserver, etcd, and kubectl already on disk")
 	valuesProof := fs.String("values-proof", "default", "Values proof: default, or full to render every user key")
 	offline := fs.Bool("offline", false, "Do not contact container registries. Does not change --api-server.")
-	clusterFacts := fs.String("cluster-facts", "", "JSON written by stageproof facts export")
+	clusterFacts := fs.String("cluster-facts", "", "Facts file, or no file to read the cluster kubectl uses. get and list only.")
+	factsKubeconfig := fs.String("kubeconfig", "", "Kubeconfig used when --cluster-facts reads the cluster. The default is kubectl's file.")
+	factsContext := fs.String("context", "", "Context used when --cluster-facts reads the cluster. The default is current-context.")
+	factsHelmReleases := fs.Bool("helm-releases", false, "When --cluster-facts reads the cluster, also read Helm release Secrets. Values are not kept.")
 	helmCompare := fs.String("helm-compare", "", "Path to a second helm binary. Renders the chart with both.")
 	ssa := fs.Bool("server-side-apply", false, "Server-Side Apply is enabled in Argo CD / Flux / Helm")
 	applyMode := fs.String("apply-mode", "", "Apply mode: client | ssa")
@@ -272,7 +276,7 @@ func runCheckCollect(ctx context.Context, args []string, collected *[]*verdict.R
 
 	// --current-k8s wins. Otherwise the cluster export wins over the file,
 	// because the file is a default and the export is the cluster.
-	factDoc, factsErr := loadClusterFacts(*clusterFacts)
+	factDoc, factsErr := loadClusterFacts(ctx, *clusterFacts, *factsKubeconfig, *factsContext, *factsHelmReleases)
 	if factsErr != nil {
 		fmt.Fprintf(os.Stderr, "stageproof: %v\n", factsErr)
 		return 2

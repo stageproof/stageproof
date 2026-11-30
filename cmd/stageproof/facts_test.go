@@ -1,8 +1,10 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -95,6 +97,46 @@ func writeKubeconfig(t *testing.T, path, current, currentServer, extra, extraSer
 	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
 		t.Fatal(err)
 	}
+}
+
+func TestBareClusterFactsReadsTheCluster(t *testing.T) {
+	t.Setenv("KUBECONFIG", filepath.Join(t.TempDir(), "none"))
+	for _, args := range [][]string{
+		{"--cluster-facts", "--api-server", "off"},
+		{"--cluster-facts", "live", "--api-server", "off"},
+	} {
+		stderr, code := runCheckStderr(t, args)
+		if code != 2 || !strings.Contains(stderr, "no kubeconfig found") {
+			t.Fatalf("args %q exit %d\n%s", args, code, stderr)
+		}
+		if strings.Contains(stderr, "flag needs an argument") {
+			t.Fatalf("bare --cluster-facts was parsed as a missing value\n%s", stderr)
+		}
+	}
+}
+
+func TestClusterFactsFileRejectsKubeconfigFlags(t *testing.T) {
+	stderr, code := runCheckStderr(t, []string{"--cluster-facts", "facts.json", "--kubeconfig", "unused", "--api-server", "off"})
+	if code != 2 || !strings.Contains(stderr, "file already has the facts") {
+		t.Fatalf("exit %d\n%s", code, stderr)
+	}
+}
+
+func runCheckStderr(t *testing.T, args []string) (string, int) {
+	t.Helper()
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := os.Stderr
+	os.Stderr = w
+	code := runCheckCtx(context.Background(), args)
+	_ = w.Close()
+	os.Stderr = old
+	var buf bytes.Buffer
+	_, _ = io.Copy(&buf, r)
+	_ = r.Close()
+	return buf.String(), code
 }
 
 func TestClusterFactsSetTheVersionWhenTheFlagIsUnset(t *testing.T) {

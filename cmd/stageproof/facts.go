@@ -14,6 +14,11 @@ import (
 
 const factsUsage = "usage: stageproof facts export [--kubeconfig <file>] [--context <name>] --out <file> [--helm-releases]"
 
+// clusterFactsLive is the --cluster-facts value that reads the cluster now.
+// A bare --cluster-facts is rewritten to this before flag parsing. A path
+// still names a file written by stageproof facts export.
+const clusterFactsLive = "live"
+
 func runFacts(ctx context.Context, args []string) int {
 	if len(args) == 0 || args[0] != "export" {
 		_, _ = fmt.Fprintln(os.Stderr, factsUsage)
@@ -89,12 +94,65 @@ func kubeconfigFileExists(rules *clientcmd.ClientConfigLoadingRules) bool {
 	return false
 }
 
-func loadClusterFacts(path string) (*facts.Document, error) {
-	path = strings.TrimSpace(path)
-	if path == "" {
+// normalizeClusterFactsArgs lets --cluster-facts stand alone. The flag package
+// otherwise requires a value, so a following flag would be eaten as a path.
+func normalizeClusterFactsArgs(args []string) []string {
+	out := make([]string, 0, len(args))
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		if arg != "--cluster-facts" {
+			out = append(out, arg)
+			continue
+		}
+		if i+1 < len(args) && !strings.HasPrefix(args[i+1], "-") {
+			out = append(out, arg)
+			continue
+		}
+		out = append(out, "--cluster-facts="+clusterFactsLive)
+	}
+	return out
+}
+
+// loadClusterFacts reads a facts file, or the cluster kubectl uses when spec is live.
+// kubeconfig, contextName, and helmReleases apply only to that live read.
+func clusterFactsFlagError(spec, kubeconfig, contextName string, helmReleases bool) string {
+	spec = strings.TrimSpace(spec)
+	if strings.TrimSpace(kubeconfig) == "" && strings.TrimSpace(contextName) == "" && !helmReleases {
+		return ""
+	}
+	if spec == clusterFactsLive {
+		return ""
+	}
+	if spec == "" {
+		return "--kubeconfig, --context, and --helm-releases are used when --cluster-facts reads the cluster"
+	}
+	return "--kubeconfig, --context, and --helm-releases are used when --cluster-facts reads the cluster. A file already has the facts"
+}
+
+func loadClusterFacts(ctx context.Context, spec, kubeconfig, contextName string, helmReleases bool) (*facts.Document, error) {
+	if msg := clusterFactsFlagError(spec, kubeconfig, contextName, helmReleases); msg != "" {
+		return nil, fmt.Errorf("%s", msg)
+	}
+	spec = strings.TrimSpace(spec)
+	if spec == "" {
 		return nil, nil
 	}
-	doc, err := facts.Load(path)
+	if spec == clusterFactsLive {
+		return exportClusterFacts(ctx, kubeconfig, contextName, helmReleases)
+	}
+	doc, err := facts.Load(spec)
+	if err != nil {
+		return nil, fmt.Errorf("cluster facts: %w", err)
+	}
+	return doc, nil
+}
+
+func exportClusterFacts(ctx context.Context, kubeconfig, contextName string, helmReleases bool) (*facts.Document, error) {
+	cfg, err := factsRESTConfig(kubeconfig, contextName)
+	if err != nil {
+		return nil, err
+	}
+	doc, err := facts.Export(ctx, cfg, facts.ExportOptions{HelmReleases: helmReleases})
 	if err != nil {
 		return nil, fmt.Errorf("cluster facts: %w", err)
 	}
