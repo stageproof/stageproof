@@ -3,6 +3,18 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Stageproof is not 1.0. The rules for what a version may change are in [docs/versioning.md](docs/versioning.md).
 
+## [0.8.0] - 2026-12-01
+
+### Breaking
+
+- `--live` signs a kubelet certificate that includes the node IP. A chart that scrapes the node, such as metrics-server 3.12.2 to 3.13.0, was `BLOCKED` (exit 1) on v0.7.0 after the readiness timeout. The same command is `PROVEN` (exit 0).
+- A pod that stays running while the same readiness probe failure repeats stops the rehearsal. The result is `PASSED` (exit 0). With `--require-rehearsal` it is `NOT CHECKED` (exit 2). v0.7.0 waited for `--timeout`, then failed the upgrade, and the result was `BLOCKED` (exit 1). A connection error while a pod is still starting keeps waiting.
+
+### Changed
+
+- The Helm plugin default download is `v0.8.0`.
+- `--live` runs from `ghcr.io/stageproof/stageproof:v0.8.0-live`, which contains kind, kubectl, and Helm. The host still needs a Docker daemon.
+
 ## [0.7.0] - 2026-11-30
 
 ### Breaking

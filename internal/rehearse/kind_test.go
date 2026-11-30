@@ -112,6 +112,40 @@ func TestLastLinesKeepsTheEndOfTheLog(t *testing.T) {
 	}
 }
 
+func TestServingCSRsAreOnlyTheKubeletOnes(t *testing.T) {
+	raw := []byte(`{"items":[
+	  {"metadata":{"name":"pending"},"spec":{"signerName":"kubernetes.io/kubelet-serving"},"status":{}},
+	  {"metadata":{"name":"issued"},"spec":{"signerName":"kubernetes.io/kubelet-serving"},"status":{"conditions":[{"type":"Approved"}],"certificate":"Y2VydA=="}},
+	  {"metadata":{"name":"client"},"spec":{"signerName":"kubernetes.io/kube-apiserver-client-kubelet"},"status":{}}
+	]}`)
+	pending := pendingServingCSRs(raw)
+	if len(pending) != 1 || pending[0] != "pending" {
+		t.Fatalf("pending = %v", pending)
+	}
+	if !hasIssuedServingCSR(raw) {
+		t.Fatal("issued serving certificate was missed")
+	}
+}
+
+func TestStuckReadinessStopsARepeatedProbeFailure(t *testing.T) {
+	raw := []byte(`{"items":[
+	  {"reason":"Unhealthy","message":"Readiness probe failed: HTTP probe failed with statuscode: 500","count":6,"involvedObject":{"kind":"Pod","name":"sp-rel-metrics-server"}},
+	  {"reason":"Unhealthy","message":"Readiness probe failed: dial tcp 10.0.0.1:8080: connection refused","count":9,"involvedObject":{"kind":"Pod","name":"slow-app"}},
+	  {"reason":"Unhealthy","message":"Readiness probe failed: HTTP probe failed with statuscode: 503","count":2,"involvedObject":{"kind":"Pod","name":"warming"}}
+	]}`)
+	got := stuckReadinessFromJSON(raw)
+	if got != "sp-rel-metrics-server is running but not ready: Readiness probe failed: HTTP probe failed with statuscode: 500" {
+		t.Fatalf("got %q", got)
+	}
+	stall, ok := readinessStall("aborted wait early on terminal pod state: " + got)
+	if !ok || stall != got {
+		t.Fatalf("stall %q ok %v", stall, ok)
+	}
+	if stuckReadinessFromJSON([]byte(`{"items":[{"message":"Readiness probe failed: dial tcp 10.0.0.1:8080: connection refused","count":12,"involvedObject":{"kind":"Pod","name":"slow-app"}}]}`)) != "" {
+		t.Fatal("a connection refused during startup must keep waiting")
+	}
+}
+
 func TestHardImageFailureLeavesTransientPullsAlone(t *testing.T) {
 	if hardImageFailure("failed to pull image: net/http: request canceled") {
 		t.Fatal("a canceled pull can succeed on retry")
