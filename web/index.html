@@ -13,7 +13,7 @@
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
   <link rel="preload" href="assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="assets/styles.css?v=23" />
+  <link rel="stylesheet" href="assets/styles.css?v=24" />
   <script src="assets/app.js?v=20" defer></script>
 </head>
 <body>
@@ -70,14 +70,14 @@
             </div>
             <div class="install-box">
               <div class="install-tabs" role="tablist" aria-label="Install method">
-                <button class="install-tab is-active" type="button" role="tab" aria-selected="true" data-install-cmd="brew install stageproof/stageproof/stageproof">Homebrew</button>
-                <button class="install-tab" type="button" role="tab" aria-selected="false" data-install-cmd="gh release download v0.6.0 -R stageproof/stageproof -p '*linux_amd64.tar.gz'">Linux binary</button>
+                <button class="install-tab is-active" type="button" role="tab" aria-selected="true" data-install-cmd="curl -fsSL https://stageproof.github.io/stageproof/install.sh | sh &amp;&amp; export PATH=&quot;$HOME/.local/bin:$PATH&quot;">Linux</button>
+                <button class="install-tab" type="button" role="tab" aria-selected="false" data-install-cmd="brew install stageproof/stageproof/stageproof">Homebrew</button>
                 <button class="install-tab" type="button" role="tab" aria-selected="false" data-install-cmd="helm plugin install https://github.com/stageproof/stageproof">Helm plugin</button>
                 <button class="install-tab" type="button" role="tab" aria-selected="false" data-install-cmd="docker run --rm ghcr.io/stageproof/stageproof:v0.6.0 version">Docker</button>
               </div>
               <div class="install-cmd">
                 <span class="prompt">$</span>
-                <code id="hero-install-cmd">brew install stageproof/stageproof/stageproof</code>
+                <code id="hero-install-cmd">curl -fsSL https://stageproof.github.io/stageproof/install.sh | sh &amp;&amp; export PATH="$HOME/.local/bin:$PATH"</code>
                 <button class="copy-btn" type="button" data-copy-target="#hero-install-cmd">Copy</button>
               </div>
             </div>

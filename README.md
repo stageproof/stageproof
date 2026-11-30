@@ -16,20 +16,17 @@ Stageproof compares the Helm chart, Argo CD Application, Flux HelmRelease, or re
 
 Install one binary.
 
+Linux. Paste this. It picks amd64 or arm64, checks `checksums.txt` for the signed v0.6.0 archive, and installs `stageproof` to `~/.local/bin`. When that directory is not already on your shell profile, it adds one `PATH` line there. The same script is [install.sh](web/install.sh).
+
+```bash
+curl -fsSL https://stageproof.github.io/stageproof/install.sh | sh
+export PATH="${HOME}/.local/bin:${PATH}"
+```
+
 Homebrew, on macOS or Linux:
 
 ```bash
 brew install stageproof/stageproof/stageproof
-```
-
-Linux, from the signed release archive. This is x86_64. On ARM, use `stageproof_0.6.0_linux_arm64.tar.gz` in the same commands. macOS and Windows archives are on the [release](https://github.com/stageproof/stageproof/releases/tag/v0.6.0).
-
-```bash
-curl -fsSL -o checksums.txt https://github.com/stageproof/stageproof/releases/download/v0.6.0/checksums.txt
-curl -fsSL -o stageproof_0.6.0_linux_amd64.tar.gz https://github.com/stageproof/stageproof/releases/download/v0.6.0/stageproof_0.6.0_linux_amd64.tar.gz
-sha256sum -c checksums.txt --ignore-missing
-tar -xzf stageproof_0.6.0_linux_amd64.tar.gz
-sudo mv stageproof /usr/local/bin/stageproof
 ```
 
 A [Helm plugin](#helm-plugin), [Docker](#container-image), and the [signature check](#verify-a-release-download) are below.
@@ -196,6 +193,10 @@ Also built into `v0.6.0`:
 
 Requirements: **Helm 3 or Helm 4** (tested on 3.22.1 and 4.3.2) for chart checks. **Git** for `check-pr`. Optional **kind, kubectl, Docker** only if you pass `--live`.
 
+### Linux
+
+Paste the command in [Try it in 30 seconds](#try-it-in-30-seconds-zero-setup). It installs the signed v0.6.0 binary to `~/.local/bin`.
+
 ### Homebrew
 
 ```bash
@@ -237,7 +238,7 @@ docker run --rm --network host --user 0 \
 
 ### Signed release binary
 
-The Linux x86_64 download is in [Try it in 30 seconds](#try-it-in-30-seconds-zero-setup). The same release has `linux_arm64`, `darwin_amd64`, `darwin_arm64`, `windows_amd64`, and `windows_arm64`. Or install with Go:
+Linux is the command in [Try it in 30 seconds](#try-it-in-30-seconds-zero-setup). The same release has `linux_amd64`, `linux_arm64`, `darwin_amd64`, `darwin_arm64`, `windows_amd64`, and `windows_arm64`. Or install with Go:
 
 ```bash
 go install github.com/stageproof/stageproof/cmd/stageproof@v0.6.0

@@ -744,6 +744,22 @@ pre { max-width: 100%; overflow-x: auto; }
   color: var(--text); border-left-color: var(--accent);
   background: var(--accent-soft); font-weight: 600;
 }
+.docs-subnav { list-style: none; margin: 0 0 8px; padding: 0; }
+.docs-subnav-link {
+  display: block;
+  margin-left: 14px;
+  padding: 4px 10px 4px 12px;
+  border-left: 2px solid transparent;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--dim);
+}
+.docs-subnav-link:hover { color: var(--text); background: var(--hover); }
+.docs-subnav-link.is-active {
+  color: var(--text);
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+}
 .docs-nav-badge {
   font-family: var(--mono); font-size: 0.6rem; text-transform: uppercase;
   padding: 1px 5px; border-radius: 2px; background: var(--chip-bg); color: var(--dim);
@@ -766,6 +782,7 @@ pre { max-width: 100%; overflow-x: auto; }
 .docs-article h2 {
   font-family: var(--serif); font-size: 1.55rem; font-weight: 500;
   margin: 36px 0 12px; padding-top: 6px; color: var(--text);
+  scroll-margin-top: calc(var(--nav-h) + 18px);
 }
 .docs-article h3 {
   font-family: var(--body); font-size: 1.04rem; font-weight: 600;
