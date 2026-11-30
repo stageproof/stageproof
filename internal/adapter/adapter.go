@@ -239,18 +239,9 @@ func (h helmAdapter) Resolve(_ context.Context, target Target, gitRef string) (R
 	if _, err := os.Stat(filepath.Join(target.Path, "Chart.yaml")); err != nil {
 		return ResolvedTarget{}, fmt.Errorf("chart %s at %s: %w", target.Path, gitRef, err)
 	}
-	var values []string
-	if h.cfg != nil {
-		listed, err := h.cfg.ValuesFilesFor(target.Path)
-		if err != nil {
-			return ResolvedTarget{}, err
-		}
-		values = listed
-	}
-	if len(values) == 0 {
-		if vf := filepath.Join(target.Path, "values.yaml"); fileExists(vf) {
-			values = []string{vf}
-		}
+	values, err := h.cfg.HelmValues(target.Path)
+	if err != nil {
+		return ResolvedTarget{}, err
 	}
 	return ResolvedTarget{Adapter: "helm", HeadChart: target.Path, Values: values}, nil
 }
@@ -385,9 +376,4 @@ func placeholderMap(cfg *config.Config) map[string]string {
 		return nil
 	}
 	return cfg.TemplatePlaceholders
-}
-
-func fileExists(path string) bool {
-	_, err := os.Stat(path)
-	return err == nil
 }

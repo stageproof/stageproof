@@ -101,3 +101,33 @@ jobs:
         run: |
           cosign sign --yes "ghcr.io/stageproof/stageproof@${{ steps.stageproof.outputs.digest }}"
           cosign sign --yes "ghcr.io/stageproof/stageproof@${{ steps.live.outputs.digest }}"
+
+  helm-plugin:
+    needs: binaries
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Helm 4
+        run: |
+          set -eu
+          curl -fsSL -o /tmp/helm.tgz https://get.helm.sh/helm-v4.3.2-linux-amd64.tar.gz
+          echo "d1c0278d46beab79582d7e50f5b3dc206944ba8e577cde618513fd07daa53983  /tmp/helm.tgz" | sha256sum -c -
+          tar -xzf /tmp/helm.tgz -C /tmp linux-amd64/helm
+          sudo mv /tmp/linux-amd64/helm /usr/local/bin/helm
+          helm version --short
+      - name: Sign and upload the plugin
+        env:
+          STAGEPROOF_PLUGIN_KEYRING_ARMOR: ${{ secrets.STAGEPROOF_PLUGIN_KEYRING }}
+          STAGEPROOF_PLUGIN_PASSPHRASE: ${{ secrets.STAGEPROOF_PLUGIN_PASSPHRASE }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          umask 077
+          printf '%s\n' "$STAGEPROOF_PLUGIN_KEYRING_ARMOR" > /tmp/plugin-key.asc
+          printf '%s\n' "$STAGEPROOF_PLUGIN_PASSPHRASE" > /tmp/plugin-pass
+          export STAGEPROOF_PLUGIN_KEYRING=/tmp/plugin-key.asc
+          export STAGEPROOF_PLUGIN_PASSPHRASE_FILE=/tmp/plugin-pass
+          ./scripts/package-helm-plugin.sh dist
+          rm -f /tmp/plugin-key.asc /tmp/plugin-pass
+          unset STAGEPROOF_PLUGIN_KEYRING_ARMOR STAGEPROOF_PLUGIN_PASSPHRASE
+          gh release upload "${GITHUB_REF_NAME}" dist/stageproof-*.tgz dist/stageproof-*.tgz.prov --clobber

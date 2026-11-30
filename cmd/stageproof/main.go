@@ -142,7 +142,7 @@ func runCheckCollect(ctx context.Context, args []string, collected *[]*verdict.R
 	apiServer := fs.String("api-server", "auto", "API server proof: auto, off, or require")
 	apiServerDir := fs.String("api-server-dir", "", "Directory of kube-apiserver, etcd, and kubectl already on disk")
 	valuesProof := fs.String("values-proof", "default", "Values proof: default, or full to render every user key")
-	offline := fs.Bool("offline", false, "Do not contact container registries. Does not change --api-server.")
+	offline := fs.Bool("offline", false, "Do not use the network for registries or the API server download. A cached API server still runs. Without those binaries the check is NOT CHECKED unless --api-server off.")
 	clusterFacts := fs.String("cluster-facts", "", "Facts file, or no file to read the cluster kubectl uses. get and list only.")
 	factsKubeconfig := fs.String("kubeconfig", "", "Kubeconfig used when --cluster-facts reads the cluster. The default is kubectl's file.")
 	factsContext := fs.String("context", "", "Context used when --cluster-facts reads the cluster. The default is current-context.")

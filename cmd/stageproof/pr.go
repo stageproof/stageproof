@@ -193,7 +193,7 @@ func runCheckPRCtx(ctx context.Context, args []string) int {
 	apiServer := fs.String("api-server", "auto", "API server proof: auto, off, or require")
 	apiServerDir := fs.String("api-server-dir", "", "Directory of kube-apiserver, etcd, and kubectl already on disk")
 	valuesProof := fs.String("values-proof", "default", "Values proof: default, or full to render every user key")
-	offline := fs.Bool("offline", false, "Do not contact container registries. Does not change --api-server.")
+	offline := fs.Bool("offline", false, "Do not use the network for registries or the API server download. A cached API server still runs. Without those binaries the check is NOT CHECKED unless --api-server off.")
 	clusterFacts := fs.String("cluster-facts", "", "Facts file, or no file to read the cluster kubectl uses. The file is not read from git.")
 	factsKubeconfig := fs.String("kubeconfig", "", "Kubeconfig used when --cluster-facts reads the cluster. The default is kubectl's file.")
 	factsContext := fs.String("context", "", "Context used when --cluster-facts reads the cluster. The default is current-context.")
@@ -430,6 +430,17 @@ func runCheckPRCtx(ctx context.Context, args []string) int {
 	for _, target := range targets {
 		resolved, rErr := set.Resolve(ctx, target, *currentGit)
 		if rErr != nil {
+			var undeclared *config.UndeclaredValuesError
+			if errors.As(rErr, &undeclared) {
+				fmt.Fprintf(os.Stderr, "stageproof check-pr: %s\n", undeclared.Error())
+				rep := undeclaredValuesReport(*currentGit, undeclared)
+				if configChanged {
+					config.NoteConfigChanged(baseCfg, rep, time.Now().UTC())
+				}
+				reports = append(reports, rep)
+				note(rep.Verdict)
+				continue
+			}
 			fmt.Fprintf(os.Stderr, "stageproof check-pr: %s: %v\n", target.Path, rErr)
 			rep := incompleteReport(*currentGit, target.Path)
 			if configChanged {
@@ -519,6 +530,30 @@ func unresolvedPlaceholderReport(label string, tokens []string) *verdict.Report 
 			File:     label,
 			Message:  "Stageproof could not check this chart because a placeholder is still in the chart repository, name, or version.",
 			Detail:   strings.Join(tokens, ", "),
+		}},
+	}
+}
+
+func undeclaredValuesReport(baseRef string, err *config.UndeclaredValuesError) *verdict.Report {
+	return &verdict.Report{
+		Verdict:   verdict.NotChecked,
+		ExitCode:  verdict.NotChecked.ExitCode(),
+		Adapter:   "helm",
+		BaseRef:   baseRef,
+		HeadRef:   err.Chart,
+		Checked:   verdict.CheckedFiles,
+		Timestamp: time.Now().UTC(),
+		Checks: []verdict.CheckResult{{
+			Name:    "values files",
+			Status:  "fail",
+			Summary: "Values files are not listed in .stageproof.yaml: " + strings.Join(err.Files, ", "),
+		}},
+		Findings: []verdict.Finding{{
+			RuleID:   "helm.values.undeclared",
+			Severity: verdict.SeverityWarning,
+			File:     err.Chart,
+			Message:  "Stageproof did not check this chart. Add the values files named here to .stageproof.yaml.",
+			Detail:   strings.Join(err.Files, ", "),
 		}},
 	}
 }

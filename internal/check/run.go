@@ -76,6 +76,9 @@ func Run(ctx context.Context, in Input) *verdict.Report {
 			return st.Report
 		}
 		prepareAPIs(ctx, in, st)
+		if st.Stopped {
+			return st.Report
+		}
 		Charts(ctx, in, st)
 		if st.Stopped {
 			return st.Report

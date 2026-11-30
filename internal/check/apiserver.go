@@ -26,8 +26,12 @@ func prepareAPIs(ctx context.Context, in Input, st *State) {
 	mode := in.APIServer
 	if mode == "auto" || mode == "require" {
 		st.apiServerPrepared = true
-		srv, err := apiserver.Start(ctx, in.KubeVersion, in.APIServerDir)
+		srv, err := startAPIServer(ctx, in, in.KubeVersion, in.APIServerDir)
 		if err != nil {
+			if in.Offline {
+				stopOffline(in, st)
+				return
+			}
 			st.apiServerStartErr = err
 			st.ServedAPIs = knowledge.ServedAPIs(in.KubeVersion)
 			return
@@ -39,6 +43,22 @@ func prepareAPIs(ctx context.Context, in Input, st *State) {
 		}
 	}
 	st.ServedAPIs = knowledge.ServedAPIs(in.KubeVersion)
+}
+
+func startAPIServer(ctx context.Context, in Input, version, binDir string) (*apiserver.Server, error) {
+	if in.Offline {
+		return apiserver.StartLocal(ctx, version, binDir)
+	}
+	return apiserver.Start(ctx, version, binDir)
+}
+
+func stopOffline(in Input, st *State) {
+	st.Report.Skipped = append(st.Report.Skipped, verdict.SkipNotice{
+		Code:        "api_server_offline",
+		Reason:      "--offline does not download kube-apiserver, etcd, and kubectl, and Kubernetes " + in.KubeVersion + " is not already on disk.",
+		Remediation: "Pass --api-server off to use the built-in table, pass --api-server-dir, or run once without --offline so the cache is filled.",
+	})
+	st.stop(false, true)
 }
 
 // ServerProof asks a local API server of the requested minor whether the
@@ -65,12 +85,16 @@ func ServerProof(ctx context.Context, in Input, st *State) {
 		srv = st.apiServer
 		err = st.apiServerStartErr
 	} else {
-		srv, err = apiserver.Start(ctx, in.KubeVersion, in.APIServerDir)
+		srv, err = startAPIServer(ctx, in, in.KubeVersion, in.APIServerDir)
 		if err == nil {
 			st.apiServer = srv
 		}
 	}
 	if err != nil {
+		if in.Offline {
+			stopOffline(in, st)
+			return
+		}
 		if mode == "require" {
 			st.Report.Skipped = append(st.Report.Skipped, verdict.SkipNotice{
 				Code:        "api_server_required",
@@ -151,7 +175,7 @@ func ServerProof(ctx context.Context, in Input, st *State) {
 	}
 	// The directory flag is the binaries for the current minor. The next minor
 	// is a different archive, taken from the cache when it can be downloaded.
-	next, nerr := apiserver.Start(ctx, in.NextKubernetes, "")
+	next, nerr := startAPIServer(ctx, in, in.NextKubernetes, "")
 	if nerr != nil {
 		// The current proof stands. The table still covers the next minor.
 		return
