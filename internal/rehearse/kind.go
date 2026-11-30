@@ -196,21 +196,6 @@ func RunKindRehearsal(ctx context.Context, opts KindOptions) (*Outcome, error) {
 
 		bErr := runHelmWaitWithFastFail(ctx, kubeconfig, ns, installArgs)
 		if bErr != nil {
-			if stall, ok := readinessStall(bErr.Error()); ok {
-				summary := stall + " The kind cluster `" + opts.ClusterName + "` is deleted when this command finishes."
-				out.Degraded = append(out.Degraded, verdict.DegradedNotice{
-					Code:        "baseline_not_ready",
-					Reason:      summary,
-					Remediation: "kind delete cluster --name " + opts.ClusterName + " removes a cluster left behind. A chart whose pods stay unready in an empty cluster cannot be rehearsed.",
-				})
-				out.ExcludedChecks = append(out.ExcludedChecks, "kind.upgrade_rollback")
-				out.Checks = append(out.Checks, verdict.CheckResult{
-					Name:    "baseline install",
-					Status:  "warn",
-					Summary: summary,
-				})
-				return out, nil
-			}
 			diag, cat, rem := diagnoseNamespaceFailure(ctx, kubeconfig, ns, scrubRehearsal(bErr.Error(), opts.Secrets))
 			diag = scrubRehearsal(diag, opts.Secrets)
 			if cat == failExternalEnvGap {
@@ -546,11 +531,6 @@ func runHelmWaitWithFastFail(parentCtx context.Context, kubeconfig, ns string, h
 					cancel()
 					return
 				}
-				if stalled := stuckReadiness(parentCtx, kubeconfig, ns); stalled != "" {
-					fastFailReason = stalled
-					cancel()
-					return
-				}
 			}
 		}
 	}()
@@ -684,89 +664,6 @@ func dropHelmNoise(s string) string {
 func readinessTimedOut(errText string) bool {
 	l := strings.ToLower(errText)
 	return strings.Contains(l, "timed out") || strings.Contains(l, "deadline exceeded")
-}
-
-// stuckReadiness names a pod whose readiness probe keeps failing the same way.
-// A connection error during startup is left to the normal wait.
-func stuckReadiness(ctx context.Context, kubeconfig, ns string) string {
-	raw, err := runCmd(ctx, kubeconfig, "kubectl", "get", "events", "-n", ns, "-o", "json")
-	if err != nil {
-		return ""
-	}
-	return stuckReadinessFromJSON([]byte(raw))
-}
-
-func stuckReadinessFromJSON(raw []byte) string {
-	var list struct {
-		Items []struct {
-			Reason  string `json:"reason"`
-			Message string `json:"message"`
-			Count   int    `json:"count"`
-			Object  struct {
-				Kind string `json:"kind"`
-				Name string `json:"name"`
-			} `json:"involvedObject"`
-		} `json:"items"`
-	}
-	if json.Unmarshal(raw, &list) != nil {
-		return ""
-	}
-	totals := map[string]int{}
-	msgs := map[string]string{}
-	for _, ev := range list.Items {
-		if ev.Object.Kind != "" && ev.Object.Kind != "Pod" {
-			continue
-		}
-		msg := strings.TrimSpace(ev.Message)
-		if !strings.Contains(msg, "Readiness probe failed") || transientReadiness(msg) {
-			continue
-		}
-		name := ev.Object.Name
-		if name == "" {
-			name = "pod"
-		}
-		count := ev.Count
-		if count < 1 {
-			count = 1
-		}
-		totals[name] += count
-		msgs[name] = msg
-	}
-	bestName := ""
-	bestCount := 0
-	for name, count := range totals {
-		if count >= 6 && count > bestCount {
-			bestName = name
-			bestCount = count
-		}
-	}
-	if bestName == "" {
-		return ""
-	}
-	return bestName + " is running but not ready: " + msgs[bestName]
-}
-
-func transientReadiness(msg string) bool {
-	low := strings.ToLower(msg)
-	for _, part := range []string{"connection refused", "i/o timeout", "context deadline", "dial tcp", "no such host", "connection reset"} {
-		if strings.Contains(low, part) {
-			return true
-		}
-	}
-	return false
-}
-
-func readinessStall(errText string) (string, bool) {
-	const mark = "is running but not ready:"
-	i := strings.Index(errText, mark)
-	if i < 0 {
-		return "", false
-	}
-	rest := errText
-	if j := strings.LastIndex(errText[:i], ": "); j >= 0 {
-		rest = strings.TrimSpace(errText[j+2:])
-	}
-	return strings.TrimSpace(rest), true
 }
 
 func newFailure(now, before map[string]string) string {
