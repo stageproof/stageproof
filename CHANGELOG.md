@@ -7,8 +7,7 @@ Stageproof is not 1.0. The rules for what a version may change are in [docs/vers
 
 ### Breaking
 
-- `--live` signs a kubelet certificate that includes the node IP. A chart that scrapes the node, such as metrics-server 3.12.2 to 3.13.0, was `BLOCKED` (exit 1) on v0.7.0 after the readiness timeout. The same command is `PROVEN` (exit 0).
-- A pod that stays running while the same readiness probe failure repeats stops the rehearsal. The result is `PASSED` (exit 0). With `--require-rehearsal` it is `NOT CHECKED` (exit 2). v0.7.0 waited for `--timeout`, then failed the upgrade, and the result was `BLOCKED` (exit 1). A connection error while a pod is still starting keeps waiting.
+- `--live` signs a kubelet certificate that includes the node IP. A chart that scrapes the node, such as metrics-server 3.12.2 to 3.13.0, was `BLOCKED` (exit 1) on v0.7.0 after the readiness timeout. The same command is `PROVEN` (exit 0). A chart whose current release stays unready for another reason still hits `--timeout`, and the upgrade of that release still runs.
 
 ### Changed
 
