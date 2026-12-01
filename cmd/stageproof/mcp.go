@@ -32,7 +32,7 @@ func mcpCommand(ctx context.Context, args []string, stderr io.Writer) int {
 		fs.Usage()
 		return 2
 	}
-	err := mcpserver.Run(ctx, *root)
+	err := mcpserver.Run(ctx, *root, version)
 	if err == nil || errors.Is(err, io.EOF) || errors.Is(err, context.Canceled) {
 		return 0
 	}

@@ -28,8 +28,8 @@ import (
 )
 
 // Run serves until the client closes stdin. Logs go to stderr.
-func Run(ctx context.Context, root string) error {
-	srv, err := New(root, slog.New(slog.NewTextHandler(os.Stderr, nil)))
+func Run(ctx context.Context, root, version string) error {
+	srv, err := New(root, version, slog.New(slog.NewTextHandler(os.Stderr, nil)))
 	if err != nil {
 		return err
 	}
@@ -37,13 +37,16 @@ func Run(ctx context.Context, root string) error {
 }
 
 // New builds a server whose tools cannot read outside root.
-func New(root string, logger *slog.Logger) (*mcp.Server, error) {
+func New(root, version string, logger *slog.Logger) (*mcp.Server, error) {
 	abs, err := resolveRoot(root)
 	if err != nil {
 		return nil, err
 	}
+	if strings.TrimSpace(version) == "" {
+		version = "dev"
+	}
 	box := &box{root: abs}
-	srv := mcp.NewServer(&mcp.Implementation{Name: "stageproof", Version: "dev"}, &mcp.ServerOptions{Logger: logger})
+	srv := mcp.NewServer(&mcp.Implementation{Name: "stageproof", Version: version}, &mcp.ServerOptions{Logger: logger})
 	mcp.AddTool(srv, &mcp.Tool{Name: "check", Description: "Compare two charts or two rendered manifest trees. Paths stay inside --root. Live rehearsal and report files are off."}, box.check)
 	mcp.AddTool(srv, &mcp.Tool{Name: "check_pr", Description: "Check charts changed between two git refs in --root. Live rehearsal and report files are off."}, box.checkPR)
 	mcp.AddTool(srv, &mcp.Tool{Name: "explain", Description: "Return the level, title, meaning, and fix for one rule id."}, box.explain)

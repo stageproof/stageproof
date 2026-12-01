@@ -182,6 +182,67 @@ spec:
 	}
 }
 
+func TestCheckPRFluxForeignGitPathDoesNotFailThePullRequest(t *testing.T) {
+	repo, _ := fluxGitRepo(t)
+	writeFile(t, filepath.Join(repo, "charts/web/Chart.yaml"), "apiVersion: v2\nname: web\nversion: 0.1.0\n")
+	writeFile(t, filepath.Join(repo, "charts/web/values.yaml"), "tag: \"1.27\"\n")
+	writeFile(t, filepath.Join(repo, "charts/web/templates/deploy.yaml"), `apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: app
+          image: nginx:{{ .Values.tag | required "tag" }}
+`)
+	writeFile(t, filepath.Join(repo, "sources/git.yaml"), "apiVersion: source.toolkit.fluxcd.io/v1\nkind: GitRepository\nmetadata:\n  name: charts\nspec:\n  url: https://example.test/stageproof.git\n")
+	writeFile(t, filepath.Join(repo, "sources/other.yaml"), "apiVersion: source.toolkit.fluxcd.io/v1\nkind: GitRepository\nmetadata:\n  name: elsewhere\nspec:\n  url: https://github.com/stageproof/not-this-repo.git\n")
+	writeFile(t, filepath.Join(repo, "apps/web.yaml"), `apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: web
+spec:
+  chart:
+    spec:
+      chart: charts/web
+      sourceRef:
+        kind: GitRepository
+        name: charts
+`)
+	writeFile(t, filepath.Join(repo, "apps/other.yaml"), `apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: other
+spec:
+  chart:
+    spec:
+      chart: charts/web
+      sourceRef:
+        kind: GitRepository
+        name: elsewhere
+`)
+	gitCommitAll(t, repo, "baseline")
+	git(t, "-C", repo, "checkout", "-q", "-b", "change")
+	writeFile(t, filepath.Join(repo, "charts/web/values.yaml"), "tag: \"1.28\"\n")
+	gitCommitAll(t, repo, "bump the local chart")
+
+	raw := runFluxPR(t, repo)
+	if strings.Contains(raw, "does not clone") || strings.Contains(raw, "apps/other.yaml") {
+		t.Fatalf("the unchanged foreign HelmRelease was checked:\n%s", raw)
+	}
+	if !strings.Contains(raw, "helm.image.changed") {
+		t.Fatalf("the local chart was not checked:\n%s", raw)
+	}
+}
+
 func fluxGitRepo(t *testing.T) (string, *httptest.Server) {
 	t.Helper()
 	for _, bin := range []string{"git", "helm"} {

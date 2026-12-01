@@ -770,6 +770,7 @@ func ReleasesReferencing(repoRoot string, changed []string, ph map[string]string
 		return nil
 	}
 	idx.placeholders = ph
+	remotes, _ := gitRemotes(repoRoot)
 	for rel := range want {
 		if _, statErr := os.Stat(filepath.Join(repoRoot, filepath.FromSlash(rel))); statErr == nil {
 			continue
@@ -806,7 +807,7 @@ func ReleasesReferencing(repoRoot string, changed []string, ph map[string]string
 		if parseErr != nil || relObj == nil {
 			return nil
 		}
-		if want[rel] || releaseTouches(relObj, idx, want, repoRoot) {
+		if want[rel] || releaseTouches(relObj, idx, want, remotes) {
 			found = append(found, rel)
 		}
 		return nil
@@ -832,7 +833,7 @@ func isNotChecked(err error) bool {
 	return errors.As(err, &skipped)
 }
 
-func releaseTouches(rel *Release, idx *objectIndex, want map[string]bool, root string) bool {
+func releaseTouches(rel *Release, idx *objectIndex, want map[string]bool, remotes []string) bool {
 	ns := releaseNamespace(rel)
 	if rel.Chart.Mode == "ref" {
 		if path, ok := objectPath(idx, rel.Chart.Ref.Kind, firstNonEmpty(rel.Chart.Ref.Namespace, ns), rel.Chart.Ref.Name); ok && want[path] {
@@ -849,7 +850,7 @@ func releaseTouches(rel *Release, idx *objectIndex, want map[string]bool, root s
 							return true
 						}
 					}
-					if spec.source.Kind == "GitRepository" && pathTouched(want, spec.chart) {
+					if gitChartInCheckout(idx, spec.source.Kind, firstNonEmpty(spec.source.Namespace, ns), spec.source.Name, remotes) && pathTouched(want, spec.chart) {
 						return true
 					}
 				}
@@ -865,7 +866,7 @@ func releaseTouches(rel *Release, idx *objectIndex, want map[string]bool, root s
 				return true
 			}
 		}
-		if ref.Kind == "GitRepository" && pathTouched(want, rel.Chart.Chart) {
+		if gitChartInCheckout(idx, ref.Kind, firstNonEmpty(ref.Namespace, ns), ref.Name, remotes) && pathTouched(want, rel.Chart.Chart) {
 			return true
 		}
 	}
@@ -889,6 +890,24 @@ func objectPath(idx *objectIndex, kind, namespace, name string) (string, bool) {
 		}
 	}
 	return rawPath, rawPath != ""
+}
+
+// gitChartInCheckout reports whether this GitRepository is a remote of the
+// checkout. A chart path in another repository is not selected by a local
+// file that happens to use the same relative path.
+func gitChartInCheckout(idx *objectIndex, kind, namespace, name string, remotes []string) bool {
+	if kind != "GitRepository" {
+		return false
+	}
+	raw, _, err := idx.lookup("GitRepository", namespace, name)
+	if err != nil {
+		return false
+	}
+	repoURL, err := parseGitURL(raw, kind+"/"+name, idx.placeholders)
+	if err != nil {
+		return false
+	}
+	return sameRepo(repoURL, remotes)
 }
 
 func pathTouched(want map[string]bool, chartPath string) bool {

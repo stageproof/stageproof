@@ -3,6 +3,20 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Stageproof is not 1.0. The rules for what a version may change are in [docs/versioning.md](docs/versioning.md).
 
+## [0.9.0] - 2026-12-01
+
+### Breaking
+
+- `check-pr` no longer selects a Flux HelmRelease whose GitRepository is not a remote of this checkout when the only match is a local file under the same chart path. On v0.8.0 that unchanged release was `NOT CHECKED` (exit 2) and failed the pull request. Editing that HelmRelease file is still `NOT CHECKED`. A chart path whose GitRepository is this checkout is still checked.
+- `--format` must be `text`, `markdown`, `json`, or `sarif`. On v0.8.0 any other name, including `xml`, printed the text report and exited 0. The same input now exits 2 and does not run the check. `md`, `github`, and `gitlab-mr` remain spellings of `markdown`.
+- `--apply-mode` must be `client` or `ssa`. On v0.8.0 any other name was ignored and the check exited 0. The same input now exits 2. `server-side` remains a spelling of `ssa`.
+
+### Changed
+
+- `stageproof mcp` reports the release version from `stageproof version`. v0.8.0 reported `dev`.
+- The Helm plugin default download is `v0.9.0`.
+- `--live` runs from `ghcr.io/stageproof/stageproof:v0.9.0-live`, which contains kind, kubectl, and Helm. The host still needs a Docker daemon.
+
 ## [0.8.0] - 2026-12-01
 
 ### Breaking

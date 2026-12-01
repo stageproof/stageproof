@@ -1,7 +1,7 @@
 #!/bin/sh
 # Download the signed Stageproof release and install it to ~/.local/bin.
 set -eu
-version=v0.8.0
+version=v0.9.0
 case "$(uname -s)" in
   Linux) ;;
   *)
