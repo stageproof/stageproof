@@ -204,7 +204,7 @@ func runCheckPRCtx(ctx context.Context, args []string) int {
 	requireRehearsal := fs.Bool("require-rehearsal", false, "Exit 2 unless the live rehearsal ran and passed")
 	clusterName := fs.String("cluster-name", "", "kind cluster name. Default is unique per process.")
 	timeout := fs.Duration("timeout", 0, "Readiness wait per step. Default is 10m.")
-	format := fs.String("format", "text", "Output format: text | markdown | json | sarif")
+	format := fs.String("format", "text", "Output format: text, markdown, json, or sarif. Any other name exits 2.")
 	outPath := fs.String("out", "", "Optional JSON report output file")
 	commentFile := fs.String("comment-file", "", "Also write the Markdown merge-request comment to this file")
 
@@ -222,6 +222,10 @@ func runCheckPRCtx(ctx context.Context, args []string) int {
 	case "default", "full":
 	default:
 		fmt.Fprintf(os.Stderr, "error: --values-proof must be default or full\n")
+		return 2
+	}
+	if msg := formatFlagError(*format); msg != "" {
+		fmt.Fprintln(os.Stderr, msg)
 		return 2
 	}
 

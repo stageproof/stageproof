@@ -112,7 +112,7 @@
       </div>
       <div class="footer-bottom">
         <span>© 2026 Stageproof · Apache-2.0</span>
-        <span class="status-pill">v0.8.0</span>
+        <span class="status-pill">v0.9.0</span>
       </div>
     </div>
   </footer>
@@ -249,7 +249,7 @@
     <tr><td><code>--server-side-apply</code></td><td><code>false</code> or <code>true</code></td><td>Say whether you deploy with server-side apply, for example Argo CD <code>ServerSideApply=true</code> or <code>helm upgrade --server-side</code>. <code>true</code> makes an unknown field <code>BLOCKED</code>, because the server rejects it, and turns off the large CRD warning. With <code>false</code> and client-side Helm 3, an unknown field is a warning, because Helm drops it and the upgrade succeeds. An Argo CD Application with <code>ServerSideApply=true</code> sets this for you.</td></tr>
     <tr><td><code>--cluster-facts</code></td><td>omitted, no file, or a file</td><td>Omitted skips the read. No file reads the cluster kubectl uses, the same <code>get</code> and <code>list</code> calls as <code>stageproof facts export</code>. A file is JSON that command already wrote.</td></tr>
     <tr><td><code>--helm-compare</code></td><td>empty, or a helm binary</td><td>Renders the chart with a second helm binary as well, for example Helm 4, and reports where the two outputs differ.</td></tr>
-    <tr><td><code>--live</code></td><td><code>false</code> or <code>true</code></td><td><code>true</code> rehearses the upgrade in a temporary kind cluster: install, upgrade, <code>smoke</code> commands, rollback. Use the <code>v0.8.0-live</code> image, which contains kind, kubectl, and Helm. The host still needs a Docker daemon. Only this can give <code>PROVEN</code>. With <code>false</code> the best result is <code>PASSED</code>.</td></tr>
+    <tr><td><code>--live</code></td><td><code>false</code> or <code>true</code></td><td><code>true</code> rehearses the upgrade in a temporary kind cluster: install, upgrade, <code>smoke</code> commands, rollback. Use the <code>v0.9.0-live</code> image, which contains kind, kubectl, and Helm. The host still needs a Docker daemon. Only this can give <code>PROVEN</code>. With <code>false</code> the best result is <code>PASSED</code>.</td></tr>
     <tr><td><code>--require-rehearsal</code></td><td><code>false</code> or <code>true</code></td><td><code>true</code> turns a <code>PASSED</code> without a rehearsal into <code>NOT CHECKED</code> (exit <code>2</code>).</td></tr>
     <tr><td><code>--format</code></td><td><code>text</code>, <code>markdown</code>, <code>json</code>, <code>sarif</code></td><td>The report format on standard output. <code>text</code> is the human report, <code>markdown</code> is the merge-request comment, <code>json</code> is the machine report, and <code>sarif</code> is for code scanning. Progress and errors go to standard error.</td></tr>
     <tr><td><code>--out</code>, <code>--comment-file</code></td><td>empty, or a file</td><td>Also write the JSON report or the Markdown comment to that file. Standard output keeps the <code>--format</code> report.</td></tr>
@@ -307,7 +307,7 @@
   </template>
 
   <template data-topic="install" data-group="Start here" data-title="Install">
-<p class="docs-lede">Stageproof is a single free binary (Apache-2.0). On Linux, paste one command. It downloads the signed <code>v0.8.0</code> archive, checks the checksum, and puts <code>stageproof</code> in <code>~/.local/bin</code>. Homebrew, the Helm plugin, and the container image are below. No account and no configuration file.</p>
+<p class="docs-lede">Stageproof is a single free binary (Apache-2.0). On Linux, paste one command. It downloads the signed <code>v0.9.0</code> archive, checks the checksum, and puts <code>stageproof</code> in <code>~/.local/bin</code>. Homebrew, the Helm plugin, and the container image are below. No account and no configuration file.</p>
 
 <h2>Linux</h2>
 <p>Paste this into a terminal. The script picks <code>amd64</code> or <code>arm64</code> from the machine, checks <code>checksums.txt</code>, and installs the binary to <code>~/.local/bin</code>. When that directory is not already named in your shell profile, it adds one <code>PATH</code> line to <code>~/.zshrc</code>, <code>~/.bashrc</code>, or <code>~/.profile</code>, matching <code>$SHELL</code>. The <code>export</code> on the second line makes <code>stageproof</code> available in this terminal. The same file is <a href="install.sh">install.sh</a>.</p>
@@ -315,13 +315,13 @@
 curl -fsSL https://stageproof.github.io/stageproof/install.sh | sh
 export PATH="${HOME}/.local/bin:${PATH}"</pre>
 <pre data-kind="out">
-stageproof v0.8.0 (Apache-2.0)</pre>
+stageproof v0.9.0 (Apache-2.0)</pre>
 <p>This is the script the command runs:</p>
 <pre data-kind="file" data-label="install.sh">
 #!/bin/sh
 # Download the signed Stageproof release and install it to ~/.local/bin.
 set -eu
-version=v0.8.0
+version=v0.9.0
 case "$(uname -s)" in
   Linux) ;;
   *)
@@ -369,34 +369,34 @@ fi
 brew install stageproof/stageproof/stageproof</pre>
 
 <h2>Helm plugin (Helm 3 and Helm 4)</h2>
-<p>The plugin downloads the signed <code>v0.8.0</code> binary for your OS and checks <code>checksums.txt</code> before running. <code>helm stageproof</code> takes the exact same flags and returns the same exit codes as <code>stageproof</code>.</p>
-<p>Helm 3 installs from the git repository. Helm 4 does not install a git URL, because a git checkout has no <code>.prov</code> file. Install the signed release archive. The signing key is <a href="https://github.com/stageproof/stageproof/blob/v0.8.0/plugin/signing-key.asc"><code>plugin/signing-key.asc</code></a>. Its fingerprint is <code>C1B5 596F 1E06 468E C194 7460 6215 0D75 15D3 CD70</code>.</p>
+<p>The plugin downloads the signed <code>v0.9.0</code> binary for your OS and checks <code>checksums.txt</code> before running. <code>helm stageproof</code> takes the exact same flags and returns the same exit codes as <code>stageproof</code>.</p>
+<p>Helm 3 installs from the git repository. Helm 4 does not install a git URL, because a git checkout has no <code>.prov</code> file. Install the signed release archive. The signing key is <a href="https://github.com/stageproof/stageproof/blob/v0.9.0/plugin/signing-key.asc"><code>plugin/signing-key.asc</code></a>. Its fingerprint is <code>C1B5 596F 1E06 468E C194 7460 6215 0D75 15D3 CD70</code>.</p>
 <pre data-kind="cmd" data-label="Helm 3">
 helm plugin install https://github.com/stageproof/stageproof</pre>
 <pre data-kind="cmd" data-label="Helm 4">
-curl -fsSL -o stageproof-plugin.asc https://raw.githubusercontent.com/stageproof/stageproof/v0.8.0/plugin/signing-key.asc
-helm plugin install https://github.com/stageproof/stageproof/releases/download/v0.8.0/stageproof-0.8.0.tgz --keyring stageproof-plugin.asc</pre>
+curl -fsSL -o stageproof-plugin.asc https://raw.githubusercontent.com/stageproof/stageproof/v0.9.0/plugin/signing-key.asc
+helm plugin install https://github.com/stageproof/stageproof/releases/download/v0.9.0/stageproof-0.9.0.tgz --keyring stageproof-plugin.asc</pre>
 <pre data-kind="cmd" data-label="Verify the plugin">
 helm stageproof version</pre>
 <pre data-kind="out">
-stageproof v0.8.0 (Apache-2.0)</pre>
+stageproof v0.9.0 (Apache-2.0)</pre>
 <p>Set <code>STAGEPROOF_VERSION</code> to another <code>vX.Y.Z</code> tag before installing or updating to pin a different release.</p>
 
 <h2>Container image (includes Helm and Git)</h2>
 <pre data-kind="cmd" data-label="Run with Docker">
-docker run --rm ghcr.io/stageproof/stageproof:v0.8.0 version</pre>
-<p><code>ghcr.io/stageproof/stageproof:v0.8.0</code> bundles Stageproof, Helm 3.22.1, and Git. It does not contain kind or kubectl, so it cannot rehearse an upgrade. <code>ghcr.io/stageproof/stageproof:v0.8.0-live</code> adds kind, kubectl, and the Docker client. That is the image for <code>--live</code>. Stageproof still does not install Docker on the host. The kind node is a container, so the host Docker daemon has to be running and the container needs its socket. See <a href="#live">Rehearse the upgrade in a temporary cluster</a>.</p>
+docker run --rm ghcr.io/stageproof/stageproof:v0.9.0 version</pre>
+<p><code>ghcr.io/stageproof/stageproof:v0.9.0</code> bundles Stageproof, Helm 3.22.1, and Git. It does not contain kind or kubectl, so it cannot rehearse an upgrade. <code>ghcr.io/stageproof/stageproof:v0.9.0-live</code> adds kind, kubectl, and the Docker client. That is the image for <code>--live</code>. Stageproof still does not install Docker on the host. The kind node is a container, so the host Docker daemon has to be running and the container needs its socket. See <a href="#live">Rehearse the upgrade in a temporary cluster</a>.</p>
 
 <h2>Signed release archive (macOS and Windows)</h2>
 <p>Linux is the command above. It installs that same signed archive. For macOS and Windows, download the archive for your OS and architecture from <a href="https://github.com/stageproof/stageproof/releases">GitHub Releases</a>, unpack <code>stageproof</code> onto your <code>PATH</code>, and check the version:</p>
 <pre data-kind="cmd" data-label="Print the version">
 stageproof version</pre>
 <pre data-kind="out">
-stageproof v0.8.0 (Apache-2.0)</pre>
+stageproof v0.9.0 (Apache-2.0)</pre>
 
 <h2>From source (optional)</h2>
 <pre data-kind="cmd" data-label="Install with Go 1.27+">
-go install github.com/stageproof/stageproof/cmd/stageproof@v0.8.0</pre>
+go install github.com/stageproof/stageproof/cmd/stageproof@v0.9.0</pre>
 
 <h2>Requirements</h2>
 <div class="doc-table-wrap"><table class="doc-table">
@@ -404,7 +404,7 @@ go install github.com/stageproof/stageproof/cmd/stageproof@v0.8.0</pre>
   <tbody>
     <tr><td>Helm</td><td>3 or 4 (tested on 3.22.1 and 4.3.2)</td><td>Chart, Argo CD, and Flux checks, and <code>stageproof check --repo</code>. Not needed for rendered manifests (<code>--before</code> / <code>--after</code>).</td></tr>
     <tr><td>Git</td><td>Any recent version</td><td>Comparing against a branch and checking pull requests (<code>check-pr</code>)</td></tr>
-    <tr><td>Docker</td><td>A running daemon</td><td>Optional <code>--live</code> rehearsal. Use <code>ghcr.io/stageproof/stageproof:v0.8.0-live</code>, which contains kind, kubectl, and Helm. The host daemon starts the kind node. Stageproof does not install Docker.</td></tr>
+    <tr><td>Docker</td><td>A running daemon</td><td>Optional <code>--live</code> rehearsal. Use <code>ghcr.io/stageproof/stageproof:v0.9.0-live</code>, which contains kind, kubectl, and Helm. The host daemon starts the kind node. Stageproof does not install Docker.</td></tr>
   </tbody>
 </table></div>
 <p>Next: <a href="#first-check">Run your first check</a>.</p>
@@ -732,21 +732,21 @@ stageproof check \
   <!-- ================================================================ REFERENCE -->
 
   <template data-topic="cli" data-group="Reference" data-title="Commands and flags">
-<p class="docs-lede">Every command and every flag in the source on main. The released binary is v0.8.0. <code>stageproof check</code> and <code>stageproof check-pr</code> exit <code>0</code>, <code>1</code>, or <code>2</code>. <code>explain</code> exits <code>2</code> for an unknown rule id. <code>comment</code> exits <code>0</code> when the comment is written and <code>2</code> when the file, token, or permission is missing. <code>--best-effort</code> makes HTTP 403 exit <code>0</code>.</p>
+<p class="docs-lede">Every command and every flag in the source on main. The released binary is v0.9.0. <code>stageproof check</code> and <code>stageproof check-pr</code> exit <code>0</code>, <code>1</code>, or <code>2</code>. <code>explain</code> exits <code>2</code> for an unknown rule id. <code>comment</code> exits <code>0</code> when the comment is written and <code>2</code> when the file, token, or permission is missing. <code>--best-effort</code> makes HTTP 403 exit <code>0</code>.</p>
 
 <h2><code>stageproof check</code> flag defaults</h2>
 <p>These defaults are the flag values in <code>cmd/stageproof/main.go</code>. <code>--current-k8s</code> has no default. A settings file can set the version when the flag is omitted, and can turn <code>--live</code> or <code>--server-side-apply</code> on. A flag that names a Kubernetes version wins over the file.</p>
 <div class="doc-table-wrap"><table class="doc-table">
   <thead><tr><th>Flag</th><th>Default</th><th>Values</th></tr></thead>
   <tbody>
-    <tr><td><code>--format</code></td><td><code>text</code></td><td><code>text</code>, <code>markdown</code>, <code>json</code>, <code>sarif</code>. Written to standard output.</td></tr>
+    <tr><td><code>--format</code></td><td><code>text</code></td><td><code>text</code>, <code>markdown</code>, <code>json</code>, <code>sarif</code>. Written to standard output. Any other name exits <code>2</code> and does not run the check.</td></tr>
     <tr><td><code>--config</code></td><td>omitted</td><td>A settings file. Omitted means <code>.stageproof.yaml</code> in the working directory when that file exists. Set, and missing or invalid, exits <code>2</code>. <code>check-pr</code> does not take this flag.</td></tr>
     <tr><td><code>--current-k8s</code></td><td>none</td><td>A Kubernetes minor, such as <code>1.35</code>. Also read from <code>--cluster-facts</code> or <code>currentKubernetes</code>. With none of those, <code>check</code> exits <code>2</code>. <code>check-pr</code> exits <code>2</code> when a chart changed, and exits <code>0</code> when nothing changed.</td></tr>
     <tr><td><code>--next-k8s</code></td><td>empty</td><td>A Kubernetes minor. Empty skips that check.</td></tr>
     <tr><td><code>--api-server</code></td><td><code>auto</code></td><td><code>auto</code>, <code>off</code>, or <code>require</code>.</td></tr>
     <tr><td><code>--values-proof</code></td><td><code>default</code></td><td><code>default</code> or <code>full</code>.</td></tr>
     <tr><td><code>--offline</code></td><td><code>false</code></td><td>Boolean. Skips registry lookups and the API server download. A cached API server still runs. Without those binaries the check is <code>NOT CHECKED</code> unless <code>--api-server</code> is <code>off</code>.</td></tr>
-    <tr><td><code>--server-side-apply</code></td><td><code>false</code></td><td>Boolean. <code>--apply-mode ssa</code> is the same switch.</td></tr>
+    <tr><td><code>--server-side-apply</code></td><td><code>false</code></td><td>Boolean. <code>--apply-mode ssa</code> is the same switch. <code>--apply-mode</code> is <code>client</code> or <code>ssa</code>. Any other name exits <code>2</code>.</td></tr>
     <tr><td><code>--live</code></td><td><code>false</code></td><td>Boolean. <code>--rehearse</code> is the old name.</td></tr>
     <tr><td><code>--require-rehearsal</code></td><td><code>false</code></td><td>Boolean. A file check that did not rehearse exits <code>2</code>.</td></tr>
     <tr><td><code>--timeout</code></td><td><code>10m</code></td><td>A Go duration. Readiness wait for one live step.</td></tr>
@@ -877,7 +877,7 @@ verdict  PASSED (exit 0)  · 4165ms · 0 AI calls</pre>
 <div class="doc-table-wrap"><table class="doc-table">
   <thead><tr><th>Flag</th><th>Default</th><th>Meaning</th></tr></thead>
   <tbody>
-    <tr><td><code>--format &lt;name&gt;</code></td><td><code>text</code></td><td>What is printed: <code>text</code>, <code>markdown</code>, <code>json</code>, or <code>sarif</code>.</td></tr>
+    <tr><td><code>--format &lt;name&gt;</code></td><td><code>text</code></td><td>What is printed: <code>text</code>, <code>markdown</code>, <code>json</code>, or <code>sarif</code>. Any other name exits <code>2</code>.</td></tr>
     <tr><td><code>--out &lt;file&gt;</code></td><td>None</td><td>Also write the JSON report to this file.</td></tr>
     <tr><td><code>--comment-file &lt;file&gt;</code></td><td>None</td><td>Also write the Markdown report to this file.</td></tr>
   </tbody>
@@ -925,7 +925,7 @@ verdict  PASSED (exit 0)  · 4165ms · 0 AI calls</pre>
 <p>GitHub calls <code>api.github.com</code>, or the host in <code>GITHUB_API_URL</code>. The token is <code>GITHUB_TOKEN</code>. GitLab calls the host in <code>CI_API_V4_URL</code>, or <code>https://gitlab.com/api/v4</code>. The token is <code>STAGEPROOF_GITLAB_TOKEN</code>, then <code>GITLAB_TOKEN</code>, then <code>CI_JOB_TOKEN</code>. A job token is sent as <code>JOB-TOKEN</code>. The others are sent as <code>PRIVATE-TOKEN</code>. The token is not printed. The command does not follow a redirect to another host.</p>
 
 <h2><code>stageproof mcp</code></h2>
-<p>Speaks the Model Context Protocol on stdin and stdout. Logs go to stderr. The process does not open a port.</p>
+<p>Speaks the Model Context Protocol on stdin and stdout. Logs go to stderr. The process does not open a port. The server reports the same version as <code>stageproof version</code>.</p>
 <p>The tools are <code>check</code>, <code>check_pr</code>, and <code>explain</code>. <code>check</code> returns the same JSON report as <code>--format json</code>. <code>check_pr</code> returns the combined JSON that <code>check-pr --format json</code> writes. <code>explain</code> returns the rule id, level, title, meaning, and fix. Every path is relative to <code>--root</code>. An absolute path, a path that leaves that directory, or a symlink that points outside it is rejected. <code>live</code>, <code>out</code>, and <code>comment_file</code> are rejected. <code>api_server</code> defaults to <code>off</code>, so a tool call does not download an API server unless the caller sets <code>auto</code> or <code>require</code>. <code>current_k8s</code> has no default. Pass it, or pass <code>cluster_facts</code> that include the server version. With neither, the tool returns an error. <code>check_pr</code> still returns a passing report when the diff changes no chart. A check uses the same chart, registry, and API server hosts as <code>stageproof check</code>.</p>
 <div class="doc-table-wrap"><table class="doc-table">
   <thead><tr><th>Flag</th><th>Default</th><th>Meaning</th></tr></thead>
@@ -1379,7 +1379,7 @@ verdict  BLOCKED (exit 1)  · 895ms · 0 AI calls
   </template>
 
   <template data-topic="limits" data-group="Reference" data-title="Scope and limits">
-<p class="docs-lede">What the source on main covers, what it leaves out, and where a passing result says less than you might expect. The released binary is v0.8.0.</p>
+<p class="docs-lede">What the source on main covers, what it leaves out, and where a passing result says less than you might expect. The released binary is v0.9.0.</p>
 
 <h2>What is not supported</h2>
 <div class="doc-table-wrap"><table class="doc-table">
@@ -1445,7 +1445,7 @@ verdict  PASSED (exit 0)  · 90ms · 0 AI calls</pre>
   </template>
 
   <template data-topic="manifests" data-group="Guides" data-title="Compare rendered manifests">
-<p class="docs-lede">Compare two sets of YAML you already rendered. Stageproof does not call Helm. The released binary is v0.8.0.</p>
+<p class="docs-lede">Compare two sets of YAML you already rendered. Stageproof does not call Helm. The released binary is v0.9.0.</p>
 
 <h2>The example</h2>
 <p>The directory <code>before</code> has a Deployment and a PersistentVolumeClaim. The directory <code>after</code> has the same Deployment and drops the claim. The sample below is the output of this command on that input.</p>
@@ -1493,7 +1493,7 @@ verdict  BLOCKED (exit 1)  · 3426ms · 0 AI calls
   </template>
 
   <template data-topic="argocd" data-group="Guides" data-title="Check an Argo CD Application">
-<p class="docs-lede">Check the Helm chart an Argo CD Application renders. A remote chart is downloaded. A chart path in this checkout is read from Git. The released binary is v0.8.0. It reads several sources and a chart path in this checkout.</p>
+<p class="docs-lede">Check the Helm chart an Argo CD Application renders. A remote chart is downloaded. A chart path in this checkout is read from Git. The released binary is v0.9.0. It reads several sources and a chart path in this checkout.</p>
 
 <dl class="doc-facts">
   <div><dt>Use it when</dt><dd>An Application pins a Helm chart, in a chart repository or in this Git repository, and the pull request changes the chart or its values.</dd></div>
@@ -1636,7 +1636,7 @@ verdict  PASSED (exit 0)  · 1896ms · 0 AI calls</pre>
   </template>
 
   <template data-topic="flux" data-group="Guides" data-title="Check a Flux HelmRelease">
-<p class="docs-lede">Check the Helm chart a Flux HelmRelease renders. A Helm repository or an OCI chart is downloaded. A GitRepository in this checkout is read from Git. The released binary is v0.8.0.</p>
+<p class="docs-lede">Check the Helm chart a Flux HelmRelease renders. A Helm repository or an OCI chart is downloaded. A GitRepository in this checkout is read from Git. The released binary is v0.9.0.</p>
 
 <dl class="doc-facts">
   <div><dt>Use it when</dt><dd>A HelmRelease pins a chart, in a Helm repository, an OCI registry, or this Git repository, and the pull request changes the chart, the source, or its values.</dd></div>
@@ -1728,7 +1728,7 @@ verdict  PASSED (exit 0)  · 1495ms · 0 AI calls
 <p><code>${...}</code> in the chart name, the version, the repository URL, or a source name is <code>NOT CHECKED</code> unless <code>templatePlaceholders</code> sets that token. The same token in values, a name, or <code>targetPath</code> becomes <code>stageproof-placeholder</code> and the report says <code>helm.config.placeholder_used</code>.</p>
 
 <h2>Check before Flux reconciles</h2>
-<p>Flux reconciles the HelmRelease after the pull request merges. Run the check on the pull request, before that reconcile. This run named a ConfigMap in <code>valuesFrom</code> and set <code>spec.upgrade.crds</code> to <code>CreateReplace</code>. The chart had no <code>crds/</code> change, so the report has no CRD line. The values line is the ConfigMap. <code>stageproof check-pr</code> also follows the GitRepository, a <code>valuesFrom</code> file, and a file under the chart path. The same check is <a href="#ci-github"><code>stageproof/action@v1</code></a>.</p>
+<p>Flux reconciles the HelmRelease after the pull request merges. Run the check on the pull request, before that reconcile. This run named a ConfigMap in <code>valuesFrom</code> and set <code>spec.upgrade.crds</code> to <code>CreateReplace</code>. The chart had no <code>crds/</code> change, so the report has no CRD line. The values line is the ConfigMap. <code>stageproof check-pr</code> also follows the GitRepository, a <code>valuesFrom</code> file, and a file under the chart path when that GitRepository is a remote of this checkout. A chart path in another Git repository is not selected by a local file of the same name. The same check is <a href="#ci-github"><code>stageproof/action@v1</code></a>.</p>
 <pre data-kind="file" data-label="apps/web.yaml">
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
@@ -1782,7 +1782,7 @@ verdict  PASSED (exit 0)  · 1436ms · 0 AI calls</pre>
 <dl class="doc-facts">
   <div><dt>Use it when</dt><dd>Kargo promotes a chart, an Argo CD Application, or a Flux HelmRelease, and you want a failed check to stop the next Stage.</dd></div>
   <div><dt>Finds</dt><dd>The same result as <a href="#compare-charts">Compare two chart versions</a>. The Job exits with that code.</dd></div>
-  <div><dt>Needs</dt><dd>The <code>v0.8.0</code> image, which includes Helm. This job sets <code>--api-server off</code> because that image does not start an API server.</dd></div>
+  <div><dt>Needs</dt><dd>The <code>v0.9.0</code> image, which includes Helm. This job sets <code>--api-server off</code> because that image does not start an API server.</dd></div>
 </dl>
 
 <h2>Check the pull request first</h2>
@@ -1818,7 +1818,7 @@ spec:
                 restartPolicy: Never
                 containers:
                   - name: stageproof
-                    image: ghcr.io/stageproof/stageproof:v0.8.0
+                    image: ghcr.io/stageproof/stageproof:v0.9.0
                     args:
                       - check
                       - --repo
@@ -1878,7 +1878,7 @@ verdict  PASSED (exit 0)  · 2521ms · 0 AI calls</pre>
 <p>Pass the branch that the pull request will merge into. On main, also pass <code>--current-k8s</code>, pass <code>--cluster-facts</code>, or set <code>currentKubernetes</code> on that branch. A pull request that changes no chart still exits 0 without a version.</p>
 <pre data-kind="cmd">
 stageproof check-pr --current-git main</pre>
-<p>One Application prints the same report as <code>stageproof check --argocd-file</code>. The sample is in <a href="#argocd">Check an Argo CD Application</a>. A change to a values file the Application names is enough. The Application file itself does not have to change. A Flux HelmRelease works the same way. The sample is in <a href="#flux">Check a Flux HelmRelease</a>. A change to the source object, a <code>valuesFrom</code> file, or a file under a chart path in this checkout is enough.</p>
+<p>One Application prints the same report as <code>stageproof check --argocd-file</code>. The sample is in <a href="#argocd">Check an Argo CD Application</a>. A change to a values file the Application names is enough. The Application file itself does not have to change. A Flux HelmRelease works the same way. The sample is in <a href="#flux">Check a Flux HelmRelease</a>. A change to the source object or a <code>valuesFrom</code> file is enough. A file under a chart path counts when that GitRepository is a remote of this checkout. A HelmRelease whose Git repository is not this checkout is not selected by a local file of the same path.</p>
 
 <h2>How it decides what to check</h2>
 <p>Stageproof lists the files that differ between the target branch and your branch, then handles each file by its type.</p>
@@ -1942,7 +1942,7 @@ stageproof check-pr --current-git main</pre>
     <tr><td>An Argo CD Application file (<code>.yaml</code>, <code>.yml</code>, or <code>.yaml.tmpl</code>)</td><td>That Application. A remote chart is pulled at each revision. A Git path in this checkout is read from each revision. An <code>ApplicationSet</code> is <code>NOT CHECKED</code>.</td></tr>
     <tr><td>A values file an Application in this repository names, including a <code>$ref/</code> path</td><td>That Application, with the file read on the target branch and on your branch.</td></tr>
     <tr><td>A Flux HelmRelease (<code>.yaml</code> or <code>.yml</code>)</td><td>That HelmRelease. A Helm repository or an OCI chart is pulled at each revision. A GitRepository in this checkout is read from each revision. Another Git repository is <code>NOT CHECKED</code>.</td></tr>
-    <tr><td>A source object, a <code>valuesFrom</code> ConfigMap or Secret, or a file under a chart path a HelmRelease names</td><td>That HelmRelease, with each side read at its own revision.</td></tr>
+    <tr><td>A source object, a <code>valuesFrom</code> ConfigMap or Secret, or a file under a chart path whose GitRepository is a remote of this checkout</td><td>That HelmRelease, with each side read at its own revision. A chart path whose GitRepository is another repository does not select that HelmRelease.</td></tr>
     <tr><td>Any file inside a chart directory, including a file the pull request deleted</td><td>The whole chart on the target branch against the chart in your branch. Stageproof finds the chart by walking up to the nearest <code>Chart.yaml</code>. The file does not have to exist on the branch you are checking. A change inside a subchart under <code>charts/</code> is checked as a change to the parent chart.</td></tr>
     <tr><td>Any other file</td><td>Nothing. The file is ignored.</td></tr>
   </tbody>
@@ -2159,7 +2159,7 @@ verdict  BLOCKED (exit 1)  · 2668ms · 0 AI calls</pre>
   </template>
 
   <template data-topic="cluster-facts" data-group="Guides" data-title="Read a cluster">
-<p class="docs-lede"><code>stageproof facts export</code> reads a cluster and writes a JSON file. <code>stageproof check --cluster-facts</code> can do that read itself and skip the file. The file is not read from git. The released binary is v0.8.0.</p>
+<p class="docs-lede"><code>stageproof facts export</code> reads a cluster and writes a JSON file. <code>stageproof check --cluster-facts</code> can do that read itself and skip the file. The file is not read from git. The released binary is v0.9.0.</p>
 
 <dl class="doc-facts">
   <div><dt>Use it when</dt><dd>You want the Kubernetes version, the stored custom resource versions, and the node architectures to come from the cluster, instead of being typed on the command.</dd></div>
@@ -2473,30 +2473,30 @@ verdict  PASSED (exit 0)  · 46ms · 0 AI calls</pre>
   </template>
 
   <template data-topic="live" data-group="Guides" data-title="Rehearse the upgrade in a temporary cluster">
-<p class="docs-lede">Add <code>--live</code> to carry out the upgrade for real, in a temporary Kubernetes cluster on the machine that runs the command. This is the only way to reach the result <code>PROVEN</code>. Run it with the <code>v0.8.0-live</code> image. That image already contains kind, kubectl, and Helm. The host needs a running Docker daemon. Stageproof does not install those tools.</p>
+<p class="docs-lede">Add <code>--live</code> to carry out the upgrade for real, in a temporary Kubernetes cluster on the machine that runs the command. This is the only way to reach the result <code>PROVEN</code>. Run it with the <code>v0.9.0-live</code> image. That image already contains kind, kubectl, and Helm. The host needs a running Docker daemon. Stageproof does not install those tools.</p>
 
 <dl class="doc-facts">
   <div><dt>Use it when</dt><dd>You want proof that the upgrade works on a running release, and that you can roll it back.</dd></div>
   <div><dt>Finds</dt><dd>Pods that fail to start or restart after the upgrade, a failed <code>helm upgrade</code>, a failed <code>smoke</code> command, and a failed <code>helm rollback</code>.</dd></div>
-  <div><dt>Needs</dt><dd>The <code>v0.8.0-live</code> image and a Docker daemon on the host. The container receives the host socket. Stageproof does not install Docker, kind, kubectl, or Helm.</dd></div>
+  <div><dt>Needs</dt><dd>The <code>v0.9.0-live</code> image and a Docker daemon on the host. The container receives the host socket. Stageproof does not install Docker, kind, kubectl, or Helm.</dd></div>
 </dl>
 
 <h2>Two different checks</h2>
 <p>The default check and <code>--live</code> are not the same Kubernetes.</p>
 <ul>
   <li><strong>The default check</strong> (<code>--api-server auto</code>) downloads <code>kube-apiserver</code>, <code>etcd</code>, and <code>kubectl</code> into the user cache and starts an empty API server with no nodes. That is not a cluster, and it does not use Docker or kind. <code>--offline</code> does not download those binaries.</li>
-  <li><strong><code>--live</code></strong> starts a real node with the <code>kind</code> binary inside <code>v0.8.0-live</code>. That node is a container. Helm, also inside the image, installs the chart. Stageproof does not download kind, and it does not download the API server binaries for this step.</li>
+  <li><strong><code>--live</code></strong> starts a real node with the <code>kind</code> binary inside <code>v0.9.0-live</code>. That node is a container. Helm, also inside the image, installs the chart. Stageproof does not download kind, and it does not download the API server binaries for this step.</li>
 </ul>
 
 <h2>What has to be installed first</h2>
-<p>The usual command is the image. <code>ghcr.io/stageproof/stageproof:v0.8.0-live</code> contains Stageproof, Helm, Git, kind, kubectl, and the Docker client. You do not install those inside the container. The kind node is started by the Docker daemon on the host, so the container is given the host socket. The plain image <code>ghcr.io/stageproof/stageproof:v0.8.0</code> does not contain kind or kubectl, so it cannot rehearse.</p>
+<p>The usual command is the image. <code>ghcr.io/stageproof/stageproof:v0.9.0-live</code> contains Stageproof, Helm, Git, kind, kubectl, and the Docker client. You do not install those inside the container. The kind node is started by the Docker daemon on the host, so the container is given the host socket. The plain image <code>ghcr.io/stageproof/stageproof:v0.9.0</code> does not contain kind or kubectl, so it cannot rehearse.</p>
 <p>If you run the <code>stageproof</code> binary on the host instead, <code>docker</code>, <code>kind</code>, <code>kubectl</code>, and <code>helm</code> must already be on <code>PATH</code>. Stageproof does not install them. When one is missing, the file check still runs and the report says <code>NOT TESTED LIVE</code>.</p>
 <pre data-kind="cmd" data-label="Rehearse with the image that already has kind and kubectl">
 docker run --rm --network host --user 0 \
   --security-opt label=disable \
   -v /var/run/docker.sock:/var/run/docker.sock \
   -v "$PWD:/work" -w /work \
-  ghcr.io/stageproof/stageproof:v0.8.0-live \
+  ghcr.io/stageproof/stageproof:v0.9.0-live \
   check --current-chart ./webapp-1.4.0 --new-chart ./webapp-1.5.0 --current-k8s 1.35 --live</pre>
 
 <h2>Why a normal CI job skips this</h2>
@@ -2504,7 +2504,7 @@ docker run --rm --network host --user 0 \
 
 <h2>What <code>--live</code> does not do</h2>
 <ul>
-  <li><strong>It does not install Docker, kind, kubectl, or Helm.</strong> It runs the copies already on <code>PATH</code>, or the copies inside <code>v0.8.0-live</code>.</li>
+  <li><strong>It does not install Docker, kind, kubectl, or Helm.</strong> It runs the copies already on <code>PATH</code>, or the copies inside <code>v0.9.0-live</code>.</li>
   <li><strong>It does not download <code>kube-apiserver</code> for the rehearsal.</strong> That download belongs to <code>--api-server auto</code>, the empty API server used by the file check.</li>
   <li><strong>It does not fix anything.</strong> It reports a result. It does not edit files, commit, or push.</li>
   <li><strong>It does not connect to your real cluster.</strong> It creates its own cluster and uses a separate, temporary kubeconfig. Your kubeconfig is not changed.</li>
@@ -2713,7 +2713,7 @@ verdict  PASSED (exit 0)  · 404ms · 0 AI calls</pre>
   </template>
 
   <template data-topic="helm4" data-group="Guides" data-title="Moving to Helm 4">
-<p class="docs-lede">What changes when the helm binary is Helm 4, and what Stageproof can already see. The notes below follow <a href="https://helm.sh/docs/overview/">Helm 4 Overview</a>. The released binary is v0.8.0.</p>
+<p class="docs-lede">What changes when the helm binary is Helm 4, and what Stageproof can already see. The notes below follow <a href="https://helm.sh/docs/overview/">Helm 4 Overview</a>. The released binary is v0.9.0.</p>
 
 <h2>What the check can decide</h2>
 <p><code>Chart.yaml</code> <code>apiVersion: v3</code> is <code>helm4.chart_v3</code>, a warning. Charts v3 are experimental. v2 charts work on Helm 3 and Helm 4. <a href="https://helm.sh/docs/overview/#charts-v3">Charts v3</a>.</p>
@@ -2784,7 +2784,7 @@ include:
 stageproof:
   stage: test
   image:
-    name: ghcr.io/stageproof/stageproof:v0.8.0
+    name: ghcr.io/stageproof/stageproof:v0.9.0
     entrypoint: [""]
   variables:
     GIT_DEPTH: "50"
@@ -2926,13 +2926,13 @@ jobs:
           tar -xzf /tmp/helm.tgz -C /tmp
           sudo mv /tmp/linux-amd64/helm /usr/local/bin/helm
 
-      - name: Install Stageproof v0.8.0
+      - name: Install Stageproof v0.9.0
         run: |
           set -euo pipefail
-          curl -fsSL -o checksums.txt https://github.com/stageproof/stageproof/releases/download/v0.8.0/checksums.txt
-          curl -fsSL -o stageproof_0.8.0_linux_amd64.tar.gz https://github.com/stageproof/stageproof/releases/download/v0.8.0/stageproof_0.8.0_linux_amd64.tar.gz
+          curl -fsSL -o checksums.txt https://github.com/stageproof/stageproof/releases/download/v0.9.0/checksums.txt
+          curl -fsSL -o stageproof_0.9.0_linux_amd64.tar.gz https://github.com/stageproof/stageproof/releases/download/v0.9.0/stageproof_0.9.0_linux_amd64.tar.gz
           sha256sum -c checksums.txt --ignore-missing
-          tar -xzf stageproof_0.8.0_linux_amd64.tar.gz
+          tar -xzf stageproof_0.9.0_linux_amd64.tar.gz
           sudo mv stageproof /usr/local/bin/stageproof
 
       - name: Check the pull request

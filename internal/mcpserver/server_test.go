@@ -146,9 +146,35 @@ func TestRejectsPathsOutsideRoot(t *testing.T) {
 	}
 }
 
+func TestServerReportsItsVersion(t *testing.T) {
+	root := t.TempDir()
+	srv, err := New(root, "v0.9.0", slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+	serverSide, clientSide := mcp.NewInMemoryTransports()
+	ctx := context.Background()
+	ss, err := srv.Connect(ctx, serverSide, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cs, err := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "0"}, nil).Connect(ctx, clientSide, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = cs.Close()
+		_ = ss.Close()
+	})
+	info := cs.InitializeResult()
+	if info == nil || info.ServerInfo == nil || info.ServerInfo.Name != "stageproof" || info.ServerInfo.Version != "v0.9.0" {
+		t.Fatalf("server info %#v", info)
+	}
+}
+
 func dial(t *testing.T, root string) *mcp.ClientSession {
 	t.Helper()
-	srv, err := New(root, slog.New(slog.DiscardHandler))
+	srv, err := New(root, "dev", slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatal(err)
 	}

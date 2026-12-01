@@ -149,7 +149,7 @@ func runCheckCollect(ctx context.Context, args []string, collected *[]*verdict.R
 	factsHelmReleases := fs.Bool("helm-releases", false, "When --cluster-facts reads the cluster, also read Helm release Secrets. Values are not kept.")
 	helmCompare := fs.String("helm-compare", "", "Path to a second helm binary. Renders the chart with both.")
 	ssa := fs.Bool("server-side-apply", false, "Server-Side Apply is enabled in Argo CD / Flux / Helm")
-	applyMode := fs.String("apply-mode", "", "Apply mode: client | ssa")
+	applyMode := fs.String("apply-mode", "", "Apply mode: client or ssa. Any other name exits 2.")
 
 	live := fs.Bool("live", false, "Run live install -> upgrade -> rollback in ephemeral kind cluster")
 	requireRehearsal := fs.Bool("require-rehearsal", false, "Exit 2 unless the live rehearsal ran and passed")
@@ -157,7 +157,7 @@ func runCheckCollect(ctx context.Context, args []string, collected *[]*verdict.R
 	clusterName := fs.String("cluster-name", defaultClusterName(), "kind cluster name. Default is unique to this process so parallel rehearsals do not collide.")
 	runHelmTest := fs.Bool("helm-test", false, "Run helm test hook after upgrade")
 	timeout := fs.Duration("timeout", rehearse.DefaultReadinessTimeout, "Readiness wait per step. Heavy charts need several minutes.")
-	format := fs.String("format", "text", "Output format: text | markdown | json | sarif")
+	format := fs.String("format", "text", "Output format: text, markdown, json, or sarif. Any other name exits 2.")
 	configFile := fs.String("config", "", "Settings file. The default is .stageproof.yaml in the working directory when that file exists.")
 	outPath := fs.String("out", "", "Optional JSON report output file")
 	commentFile := fs.String("comment-file", "", "Also write the Markdown merge-request comment to this file")
@@ -186,6 +186,15 @@ func runCheckCollect(ctx context.Context, args []string, collected *[]*verdict.R
 		}
 		return 2
 	}
+	if msg := formatFlagError(*format); msg != "" {
+		fmt.Fprintln(os.Stderr, msg)
+		return 2
+	}
+	modeSSA, modeOK := applyModeFlag(*applyMode)
+	if !modeOK {
+		fmt.Fprintln(os.Stderr, "error: --apply-mode must be client or ssa")
+		return 2
+	}
 
 	repoURL := strings.TrimSpace(*chartRepo)
 	chartName := strings.TrimSpace(*aliasChart)
@@ -206,7 +215,7 @@ func runCheckCollect(ctx context.Context, args []string, collected *[]*verdict.R
 	effNextK8s := firstNonEmpty(*nextK8s, *aliasNextK8sFull, *aliasK8sNext)
 	effLive := *live || *legacyRehearse
 	effRequire := *requireRehearsal
-	effSSA := *ssa || strings.EqualFold(*applyMode, "ssa") || strings.EqualFold(*applyMode, "server-side")
+	effSSA := *ssa || modeSSA
 
 	var cfg *config.Config
 	configChanged := false
