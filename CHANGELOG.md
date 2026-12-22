@@ -8,6 +8,7 @@ Stageproof is not 1.0. The rules for what a version may change are in [docs/vers
 ### Changed
 
 - The embedded discovery table now includes Kubernetes 1.38, so `--api-server off` and a failed download still pass that minor's served API kinds to `helm template`. The proved API-server range is 1.34 through 1.38.
+- CI builds with Go 1.27.5, and `golang.org/x/net` is v0.64.0, so `govulncheck` stays clean on GO-2026-7038, GO-2026-7049, GO-2026-7051, and GO-2026-7052.
 
 ## [0.9.0] - 2026-12-01
 
