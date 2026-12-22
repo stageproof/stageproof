@@ -234,7 +234,7 @@ kind cluster on this machine
             <tr>
               <td>Kubernetes APIs</td>
               <td>A local API server of the minor you named applies the current objects and dry-runs the new ones. Pre-existing invalid defaults on the current chart do not block upgrades that fix them, and identical pre-existing field rejections downgrade to a warning. Deprecations, label selectors, and the CRD size check still come from the built-in table.</td>
-              <td>The server is not your cluster. The patch it ran is named in the report. <code>--api-server off</code> uses only the table. Webhook configurations are not sent.</td>
+              <td>The server is not your cluster. The patch it ran is named in the report. The proved range is Kubernetes 1.34 through 1.38. <code>--api-server off</code> uses only the table. Webhook configurations are not sent.</td>
             </tr>
             <tr>
               <td>Impact</td>
