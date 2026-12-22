@@ -3,6 +3,12 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Stageproof is not 1.0. The rules for what a version may change are in [docs/versioning.md](docs/versioning.md).
 
+## [Unreleased]
+
+### Changed
+
+- The embedded discovery table now includes Kubernetes 1.38, so `--api-server off` and a failed download still pass that minor's served API kinds to `helm template`. The proved API-server range is 1.34 through 1.38.
+
 ## [0.9.0] - 2026-12-01
 
 ### Breaking

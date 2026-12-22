@@ -14,7 +14,7 @@ func TestKnowledgeEntriesCiteHTTPS(t *testing.T) {
 }
 
 func TestServedAPIsLookup(t *testing.T) {
-	for _, minor := range []string{"1.34", "1.35", "1.36", "1.37"} {
+	for _, minor := range []string{"1.34", "1.35", "1.36", "1.37", "1.38"} {
 		apis, ok := ExactServedAPIs(minor)
 		if !ok || len(apis) == 0 {
 			t.Fatalf("missing served APIs for %s", minor)
@@ -41,8 +41,8 @@ func TestServedAPIsLookup(t *testing.T) {
 	if got := ServedAPIs("1.33"); len(got) == 0 {
 		t.Fatal("1.33 should fall back to nearest stored minor")
 	}
-	if got := ServedAPIs("1.38"); len(got) == 0 {
-		t.Fatal("1.38 should fall back to nearest stored minor")
+	if got := ServedAPIs("1.39"); len(got) == 0 {
+		t.Fatal("1.39 should fall back to nearest stored minor")
 	}
 }
 
